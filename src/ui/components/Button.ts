@@ -12,6 +12,7 @@ export class Button extends UIElement {
     super({ width, height });
     this.label = label;
     this.onClickAction = onClick;
+    this.interactive = true;
   }
 
   protected override onClick(): boolean {

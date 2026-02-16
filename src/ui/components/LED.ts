@@ -11,6 +11,7 @@ export class LED extends UIElement {
     this.isOn = isOn;
     this.onColor = onColor;
     this.offColor = offColor;
+    this.interactive = true;
   }
 
   public render(ctx: CanvasRenderingContext2D, theme: Theme): void {

@@ -75,7 +75,6 @@ function rebuildUI() {
     toolbar.alignItems = 'center';
     mainStack.addChild(toolbar);
 
-    // Play
     const playBtn = new Button(state.isPlaying ? 'STOP' : 'PLAY', 80, 45, () => {
         state.isPlaying ? audio.stop() : audio.start();
         rebuildUI();
@@ -83,7 +82,6 @@ function rebuildUI() {
     playBtn.isPressed = state.isPlaying;
     toolbar.addChild(playBtn);
 
-    // Tempo
     const tempoBox = new StackPanel('horizontal', 5);
     tempoBox.alignItems = 'center';
     toolbar.addChild(tempoBox);
@@ -97,34 +95,43 @@ function rebuildUI() {
     tempoBox.addChild(tempoDisplay);
     tempoBox.addChild(new Knob('TEMPO', 14, state.bpm, 40, 250, (val) => { state.bpm = Math.round(val); saveLocal(); }));
 
-    // Master
     toolbar.addChild(new Slider('MASTER', 100, 25, state.masterVolume, (val) => { state.masterVolume = val; saveLocal(); }));
 
-    // Spacer
     const rightControlsW = 350;
     const currentLogicalW = (canvas.width / renderer.currentScale);
     const spacerW = Math.max(10, currentLogicalW - 350 - rightControlsW - 50);
     toolbar.addChild(new Spacer(spacerW, 1));
 
-    // Right controls
     const rightStack = new StackPanel('horizontal', 10);
     rightStack.alignItems = 'center';
     toolbar.addChild(rightStack);
-    rightStack.addChild(new Button(state.genreName || 'GENRE', 80, 45, () => {
+    
+    const genreBtn = new Button('', 80, 45, () => {
         currentGenreIndex = (currentGenreIndex + 1) % PRESETS.length;
         const preset = PRESETS[currentGenreIndex];
         state.bpm = preset.bpm; state.genreName = preset.name;
         const pattern = state.patterns[state.currentPatternIndex];
         preset.pattern.forEach((steps, i) => {
-            if (pattern.tracks[i]) {
-                pattern.tracks[i].steps = steps.map(s => ({...s}));
-                if (preset.volumes) pattern.tracks[i].volume = preset.volumes[i];
-                if (preset.cutoffs) pattern.tracks[i].cutoff = preset.cutoffs[i];
-                if (preset.distortions) pattern.tracks[i].distortionAmount = preset.distortions[i];
+            const track = pattern.tracks[i];
+            if (track) {
+                track.steps = steps.map(s => ({...s}));
+                if (preset.volumes) track.volume = preset.volumes[i];
+                if (preset.cutoffs) track.cutoff = preset.cutoffs[i];
+                if (preset.distortions) track.distortionAmount = preset.distortions[i];
             }
         });
         saveLocal();
-    }));
+    });
+    const oldGenreRender = genreBtn.render.bind(genreBtn);
+    genreBtn.render = (ctx, theme) => {
+        oldGenreRender(ctx, theme); // Ne dessine plus que le cadre car label=""
+        ctx.fillStyle = theme.text; ctx.font = 'bold 9px "Courier New", monospace'; ctx.textAlign = 'center';
+        ctx.fillText('GENRE', genreBtn.absolutePosition.x + 40, genreBtn.absolutePosition.y + 13);
+        ctx.font = 'bold 11px Arial';
+        ctx.fillText(state.genreName || 'NONE', genreBtn.absolutePosition.x + 40, genreBtn.absolutePosition.y + 30);
+    };
+    rightStack.addChild(genreBtn);
+
     rightStack.addChild(new Button('SAV', 50, 45, () => saveLocal()));
     rightStack.addChild(new Button('EXP', 50, 45, () => {
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(getProjectData(), null, 2)], { type: 'application/json' }));
@@ -135,17 +142,29 @@ function rebuildUI() {
         input.onchange = (e: Event) => {
             const file = (e.target as HTMLInputElement).files?.[0];
             if (file) {
-                const reader = new FileReader(); reader.onload = (re) => loadProjectData(JSON.parse(re.target?.result as string));
+                const reader = new FileReader(); reader.onload = (re) => {
+                    if (re.target?.result) loadProjectData(JSON.parse(re.target.result as string));
+                };
                 reader.readAsText(file);
             }
         };
         input.click();
     }));
-    rightStack.addChild(new Button('SKIN', 80, 45, () => {
+
+    const skinBtn = new Button('', 80, 45, () => {
         currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
         renderer.setTheme(THEMES[currentThemeIndex]);
         rebuildUI();
-    }));
+    });
+    const oldSkinRender = skinBtn.render.bind(skinBtn);
+    skinBtn.render = (ctx, theme) => {
+        oldSkinRender(ctx, theme); // Ne dessine plus que le cadre car label=""
+        ctx.fillStyle = theme.text; ctx.font = 'bold 9px "Courier New", monospace'; ctx.textAlign = 'center';
+        ctx.fillText('SKIN', skinBtn.absolutePosition.x + 40, skinBtn.absolutePosition.y + 13);
+        ctx.font = 'bold 11px Arial';
+        ctx.fillText(theme.name, skinBtn.absolutePosition.x + 40, skinBtn.absolutePosition.y + 30);
+    };
+    rightStack.addChild(skinBtn);
 
     // 2. PAGE SELECTOR
     const pageRow = new StackPanel('horizontal', 10);
@@ -181,43 +200,35 @@ function rebuildUI() {
     const gridStack = new StackPanel('vertical', 4);
     mainStack.addChild(gridStack);
 
-    // Header Labels (VOL, CUT, DST)
     const headerRow = new StackPanel('horizontal', 0);
     headerRow.alignItems = 'center';
     gridStack.addChild(headerRow);
-    headerRow.addChild(new Spacer(45, 10)); // Mute + spacer
+    headerRow.addChild(new Spacer(45, 10)); 
     const volL = new Button('VOL', 35, 10); volL.fontSize = 'bold 7px Arial'; headerRow.addChild(volL);
     const cutL = new Button('CUT', 35, 10); cutL.fontSize = 'bold 7px Arial'; headerRow.addChild(cutL);
     const dstL = new Button('DST', 35, 10); dstL.fontSize = 'bold 7px Arial'; headerRow.addChild(dstL);
-    headerRow.addChild(new Spacer(100, 10)); // Name/Type spacer
+    headerRow.addChild(new Spacer(100, 10)); 
 
-    // LED Indicator Row (Synchronisée sur la grille)
     const ledRow = new StackPanel('horizontal', GRID_CONFIG.gutter);
     ledRow.alignItems = 'center';
     gridStack.addChild(ledRow);
-    ledRow.addChild(new Spacer(GRID_CONFIG.labelWidth, 10)); // Décalage exact du labelWidth
-    
+    ledRow.addChild(new Spacer(GRID_CONFIG.labelWidth, 10)); 
     const currentPattern = state.patterns[state.currentPatternIndex];
     currentPattern.tracks[0].steps.forEach((_, i) => {
-        // Conteneur vertical pour centrer la LED horizontalement
         const ledContainer = new StackPanel('vertical', 0);
         ledContainer.width = GRID_CONFIG.buttonWidth;
         ledContainer.height = 10;
         ledContainer.alignItems = 'center';
-        
-        const led = new LED(state.currentStep === i);
-        ledContainer.addChild(led);
+        ledContainer.addChild(new LED(state.currentStep === i));
         ledRow.addChild(ledContainer);
     });
 
-    // Tracks
     currentPattern.tracks.forEach((track, rowIndex) => {
         const trackRow = new StackPanel('horizontal', 0);
-        trackRow.height = GRID_CONFIG.buttonHeight; // Fixe la hauteur de la ligne
+        trackRow.height = GRID_CONFIG.buttonHeight;
         trackRow.alignItems = 'center';
         gridStack.addChild(trackRow);
 
-        // Control block (Fixed labelWidth)
         const controlBlock = new StackPanel('horizontal', 5);
         controlBlock.width = GRID_CONFIG.labelWidth;
         controlBlock.height = GRID_CONFIG.buttonHeight;
@@ -234,7 +245,6 @@ function rebuildUI() {
         controlBlock.addChild(new Spacer(5, 1)); 
         controlBlock.addChild(muteBtn);
         controlBlock.addChild(new Spacer(5, 1));
-        
         controlBlock.addChild(new Knob('', 12, track.volume, 0, 1, (v) => { track.volume = v; saveLocal(); }));
         controlBlock.addChild(new Spacer(5, 1));
         controlBlock.addChild(new Knob('', 12, track.cutoff, 0, 1, (v) => { track.cutoff = v; saveLocal(); }));
@@ -258,7 +268,6 @@ function rebuildUI() {
         typeBtn.fontSize = '8px Arial';
         infoStack.addChild(typeBtn);
 
-        // Steps
         const stepsRow = new StackPanel('horizontal', GRID_CONFIG.gutter);
         stepsRow.alignItems = 'center';
         trackRow.addChild(stepsRow);
@@ -271,12 +280,11 @@ function rebuildUI() {
             stepsRow.addChild(stepBtn);
         });
 
-        // DEL Button
         if (rowIndex >= 4) {
             trackRow.addChild(new Spacer(10, 1));
             trackRow.addChild(new Button('DEL', 30, 15, () => {
                 state.patterns.forEach(p => p.tracks.splice(rowIndex, 1));
-                audio.rebuildAudioGraph(); saveLocal();
+                audio.rebuildAudioGraph(); rebuildUI(); saveLocal();
             }));
         }
     });
@@ -304,6 +312,15 @@ canvas.addEventListener('mousedown', (e) => {
     const y = (e.clientY - rect.top) / renderer.currentScale;
     if (renderer.rootElement?.dispatchClick(x, y)) { rebuildUI(); } 
     else { if (!state.isPlaying && audio.getContext().state === 'suspended') audio.getContext().resume(); }
+});
+
+canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / renderer.currentScale;
+    const y = (e.clientY - rect.top) / renderer.currentScale;
+    const element = renderer.rootElement?.findElementAt(x, y);
+    if (element && element.interactive) canvas.style.cursor = 'pointer';
+    else canvas.style.cursor = 'default';
 });
 
 canvas.addEventListener('wheel', (e) => {

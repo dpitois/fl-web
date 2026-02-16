@@ -7,6 +7,7 @@ export abstract class UIElement {
   public height: number = 0;
   public padding: number = 0;
   public margin: number = 0;
+  public interactive: boolean = false;
   
   public parent: UIElement | null = null;
   public children: UIElement[] = [];
@@ -98,6 +99,24 @@ export abstract class UIElement {
 
   protected onWheel(_absX: number, _absY: number, _deltaY: number): boolean {
     return false;
+  }
+
+  /**
+   * Finds the deepest element at the absolute coordinates
+   */
+  public findElementAt(absX: number, absY: number): UIElement | null {
+    // Check children first (top-most elements)
+    for (let i = this.children.length - 1; i >= 0; i--) {
+      const found = this.children[i].findElementAt(absX, absY);
+      if (found) return found;
+    }
+
+    // Check self
+    if (this.isHit(absX, absY)) {
+      return this;
+    }
+
+    return null;
   }
 
   /**

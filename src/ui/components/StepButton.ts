@@ -13,6 +13,7 @@ export class StepButton extends UIElement {
     this.step = step;
     this.onToggle = onToggle;
     this.onPitchChange = onPitchChange;
+    this.interactive = true;
   }
 
   protected override onClick(): boolean {

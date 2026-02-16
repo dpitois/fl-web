@@ -18,6 +18,7 @@ export class Knob extends UIElement {
     this.min = min;
     this.max = max;
     this.onValueChange = onValueChange;
+    this.interactive = true;
   }
 
   protected override onWheel(_absX: number, _absY: number, deltaY: number): boolean {

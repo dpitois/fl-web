@@ -12,6 +12,7 @@ export class Slider extends UIElement {
     this.label = label;
     this.value = value;
     this.onValueChange = onValueChange;
+    this.interactive = true;
   }
 
   protected override onClick(absX: number): boolean {
