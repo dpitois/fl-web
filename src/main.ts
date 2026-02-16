@@ -30,6 +30,7 @@ const state: SequencerState & { genreName?: string } = {
   currentStep: 0,
   pattern: initialPattern,
   genreName: 'CUSTOM',
+  masterVolume: 0.7,
 };
 
 // --- FONCTIONS DE PERSISTANCE ---
@@ -116,47 +117,82 @@ canvas.addEventListener('mousedown', (e) => {
   const rect = canvas.getBoundingClientRect();
   const x = (e.clientX - rect.left) / UI_SCALE;
   const y = (e.clientY - rect.top) / UI_SCALE;
+  const logicalWidth = canvas.width / UI_SCALE;
 
-  // 3a. Clic sur le bouton Play/Stop (15, 15, 100, 45)
-  if (x >= 15 && x <= 115 && y >= 15 && y <= 60) {
-    state.isPlaying ? audio.stop() : audio.start();
-    return;
-  }
-
-  // 3d. Clic sur le bouton SKIN (270, 15, 80, 45)
-  if (x >= 270 && x <= 350 && y >= 15 && y <= 60) {
-    currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
-    renderer.setTheme(THEMES[currentThemeIndex]);
-    return;
-  }
-
-  // 3f. Clic sur le bouton GENRE (360, 15, 80, 45)
-  if (x >= 360 && x <= 440 && y >= 15 && y <= 60) {
-    currentGenreIndex = (currentGenreIndex + 1) % PRESETS.length;
-    const preset = PRESETS[currentGenreIndex];
-    
-    state.bpm = preset.bpm;
-    state.genreName = preset.name;
-    
-    // Application du pattern et des réglages
-    preset.pattern.forEach((steps, trackIndex) => {
-      const track = state.pattern.tracks[trackIndex];
-      if (track) {
-        track.steps = [...steps];
-        if (preset.volumes) track.volume = preset.volumes[trackIndex];
-        if (preset.cutoffs) track.cutoff = preset.cutoffs[trackIndex];
-      }
-    });
-    saveLocal();
-    return;
-  }
-
-  // 3g. Boutons Fichiers (SAVE: 450, EXP: 510, IMP: 570, width 50, height 45)
+  // --- TOOLBAR CLICKS (y: 15 to 60) ---
   if (y >= 15 && y <= 60) {
-    if (x >= 450 && x <= 500) { saveLocal(); return; }
-    if (x >= 510 && x <= 560) { exportFile(); return; }
-    if (x >= 570 && x <= 620) { triggerImport(); return; }
+    let currX = 15;
+
+    // 1. Play Button (15 to 95)
+    if (x >= currX && x <= currX + 80) {
+      state.isPlaying ? audio.stop() : audio.start();
+      return;
+    }
+    currX += 90;
+
+    // 2. Tempo Display (non-interactive)
+    currX += 70;
+
+    // 3. Tempo Knob (Check circle)
+    const tdx = x - (currX + 15);
+    const tdy = y - (15 + 18);
+    if (Math.sqrt(tdx * tdx + tdy * tdy) <= 20) {
+      // Le changement de tempo se fait à la molette, 
+      // mais on pourrait ajouter un drag ici plus tard.
+      return;
+    }
+    currX += 45;
+
+    // 4. Volume Slider (currX to currX + 100)
+    if (x >= currX && x <= currX + 100) {
+      state.masterVolume = Math.max(0, Math.min(1, (x - currX) / 100));
+      saveLocal();
+      return;
+    }
+    currX += 120;
+
+    // Boutons de droite (calculés depuis la droite avec 15px de padding)
+    const rightSideW = 350;
+    let rightX = logicalWidth - rightSideW - 15;
+
+    // 5. Genre
+    if (x >= rightX && x <= rightX + 80) {
+      currentGenreIndex = (currentGenreIndex + 1) % PRESETS.length;
+      const preset = PRESETS[currentGenreIndex];
+      state.bpm = preset.bpm;
+      state.genreName = preset.name;
+      preset.pattern.forEach((steps, trackIndex) => {
+        if (state.pattern.tracks[trackIndex]) state.pattern.tracks[trackIndex].steps = [...steps];
+        if (preset.volumes) state.pattern.tracks[trackIndex].volume = preset.volumes[trackIndex];
+        if (preset.cutoffs) state.pattern.tracks[trackIndex].cutoff = preset.cutoffs[trackIndex];
+      });
+      saveLocal();
+      return;
+    }
+    rightX += 90;
+
+    // 6. Save
+    if (x >= rightX && x <= rightX + 50) { saveLocal(); return; }
+    rightX += 60;
+
+    // 7. Exp
+    if (x >= rightX && x <= rightX + 50) { exportFile(); return; }
+    rightX += 60;
+
+    // 8. Imp
+    if (x >= rightX && x <= rightX + 50) { triggerImport(); return; }
+    rightX += 60;
+
+    // 9. Skin
+    if (x >= rightX && x <= rightX + 80) {
+      currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
+      renderer.setTheme(THEMES[currentThemeIndex]);
+      return;
+    }
   }
+
+  // --- REST OF CLICKS ---
+  // (Playhead, Tracks, Grid...)
 
   // 3e. Clic sur la barre de transport (Playhead LEDs)
   const gridOffsetY = GRID_CONFIG.gridOffsetY;

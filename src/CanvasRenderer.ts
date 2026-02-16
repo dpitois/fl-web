@@ -21,8 +21,8 @@ export class CanvasRenderer {
   }
 
   public resize() {
-    const logicalWidth = GRID_CONFIG.labelWidth + (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter) * GRID_CONFIG.steps + 20;
-    const logicalHeight = (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * GRID_CONFIG.rows + 130;
+    const logicalWidth = Math.max(850, GRID_CONFIG.labelWidth + (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter) * GRID_CONFIG.steps + 20);
+    const logicalHeight = (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * GRID_CONFIG.rows + 160; // Augmenté de 130 à 160
     
     this.canvas.width = logicalWidth * UI_SCALE;
     this.canvas.height = logicalHeight * UI_SCALE;
@@ -139,6 +139,22 @@ export class CanvasRenderer {
     this.ctx.fillText(label, x, y + radius + 12);
   }
 
+  private drawSlider(x: number, y: number, w: number, h: number, value: number, label: string) {
+    // Track (inset)
+    this.drawBevelRect(x, y + h / 2 - 4, w, 8, true);
+    
+    // Handle (bevel)
+    const handleW = 12;
+    const handlePos = x + (w - handleW) * value;
+    this.drawBevelRect(handlePos, y, handleW, h);
+    
+    // Label
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.font = 'bold 9px Arial';
+    this.ctx.textAlign = 'center';
+    this.ctx.fillText(label, x + w / 2, y + h + 12);
+  }
+
   public render(state: SequencerState) {
     this.clear();
 
@@ -151,67 +167,77 @@ export class CanvasRenderer {
     // Draw Main Panel
     this.drawBevelRect(5, 5, logicalWidth - 10, logicalHeight - 10);
 
-    // Toolbar Area (top)
-    this.drawBevelRect(15, 15, 100, 45, state.isPlaying); // Play Button (h=45)
+    // --- TOOLBAR (Row 1) ---
+    let currX = 15;
+    const toolbarY = 15;
+
+    // 1. Play Button
+    this.drawBevelRect(currX, toolbarY, 80, 45, state.isPlaying);
     this.ctx.fillStyle = this.theme.text;
     this.ctx.font = 'bold 14px "Courier New", monospace';
     this.ctx.textAlign = 'center';
-    this.ctx.fillText(state.isPlaying ? 'STOP' : 'PLAY', 65, 43);
+    this.ctx.fillText(state.isPlaying ? 'STOP' : 'PLAY', currX + 40, toolbarY + 28);
+    currX += 90;
 
-    // BPM Display
-    this.drawBevelRect(125, 15, 80, 45, true); 
+    // 2. Tempo Display
+    this.drawBevelRect(currX, toolbarY, 60, 45, true);
     this.ctx.fillStyle = '#FF0000';
-    this.ctx.font = 'bold 20px "Courier New", monospace';
-    this.ctx.textAlign = 'center';
-    this.ctx.fillText(`${state.bpm}`, 165, 45);
+    this.ctx.font = 'bold 18px "Courier New", monospace';
+    this.ctx.fillText(`${state.bpm}`, currX + 30, toolbarY + 30);
+    currX += 70;
 
-    // BPM Knob
-    this.drawKnob(235, 32, 14, state.bpm, 40, 250, 'TEMPO');
+    // 3. Tempo Knob
+    this.drawKnob(currX + 15, toolbarY + 18, 14, state.bpm, 40, 250, 'TEMPO');
+    currX += 45;
 
-    // Skin Selector
-    const skinX = 270;
-    const skinWidth = 80;
-    this.drawBevelRect(skinX, 15, skinWidth, 45);
+    // 4. Volume Slider
+    this.drawSlider(currX, toolbarY + 10, 100, 25, state.masterVolume, 'MASTER');
+    currX += 120;
+
+    // <SPACE AUTO GROW>
+    const rightSideW = 350; // Genre(80+10) + Sav(50+10) + Exp(50+10) + Imp(50+10) + Skin(80)
+    currX = logicalWidth - rightSideW - 15; // Exact 15px padding from right edge
+
+    // 5. Genre Selector
+    const genreW = 80;
+    this.drawBevelRect(currX, toolbarY, genreW, 45);
     this.ctx.fillStyle = this.theme.text;
     this.ctx.font = 'bold 9px "Courier New", monospace';
-    this.ctx.textAlign = 'center';
-    this.ctx.fillText('SKIN', skinX + skinWidth / 2, 28);
+    this.ctx.textAlign = 'center'; // S'assurer de l'alignement
+    this.ctx.fillText('GENRE', currX + genreW / 2, toolbarY + 13);
     this.ctx.font = 'bold 11px Arial';
-    this.ctx.fillText(this.theme.name, skinX + skinWidth / 2, 45);
+    this.ctx.fillText((state as any).genreName || 'NONE', currX + genreW / 2, toolbarY + 30);
+    currX += genreW + 10;
 
-    // Genre Selector
-    const genreX = 360;
-    const genreWidth = 80;
-    this.drawBevelRect(genreX, 15, genreWidth, 45);
+    // 6. Save Button
+    this.drawBevelRect(currX, toolbarY, 50, 45);
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.font = 'bold 11px Arial';
+    this.ctx.fillText('SAV', currX + 25, toolbarY + 28);
+    currX += 60;
+
+    // 7. Exp Button
+    this.drawBevelRect(currX, toolbarY, 50, 45);
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.fillText('EXP', currX + 25, toolbarY + 28);
+    currX += 60;
+
+    // 8. Imp Button
+    this.drawBevelRect(currX, toolbarY, 50, 45);
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.fillText('IMP', currX + 25, toolbarY + 28);
+    currX += 60;
+
+    // 9. Skin Selector
+    const skinW = 80;
+    this.drawBevelRect(currX, toolbarY, skinW, 45);
     this.ctx.fillStyle = this.theme.text;
     this.ctx.font = 'bold 9px "Courier New", monospace';
-    this.ctx.fillText('GENRE', genreX + genreWidth / 2, 28);
+    this.ctx.fillText('SKIN', currX + skinW / 2, toolbarY + 13);
     this.ctx.font = 'bold 11px Arial';
-    this.ctx.fillText((state as any).genreName || 'NONE', genreX + genreWidth / 2, 45);
+    this.ctx.fillText(this.theme.name, currX + skinW / 2, toolbarY + 30);
 
-    // Save/Export/Import Buttons
-    const fileX = 450;
-    const btnW = 50;
-    this.ctx.fillStyle = this.theme.text;
-    this.ctx.font = 'bold 11px Arial';
-    this.ctx.textAlign = 'center';
-    
-    // Save (Local)
-    this.drawBevelRect(fileX, 15, btnW, 45);
-    this.ctx.fillStyle = this.theme.text; 
-    this.ctx.fillText('SAVE', fileX + btnW / 2, 43);
-    
-    // Export (File)
-    this.drawBevelRect(fileX + 60, 15, btnW, 45);
-    this.ctx.fillStyle = this.theme.text;
-    this.ctx.fillText('EXP', fileX + 60 + btnW / 2, 43);
-    
-    // Import (File)
-    this.drawBevelRect(fileX + 120, 15, btnW, 45);
-    this.ctx.fillStyle = this.theme.text;
-    this.ctx.fillText('IMP', fileX + 120 + btnW / 2, 43);
-
-    // Draw Tracks
+    // --- END TOOLBAR ---
     const gridOffsetY = GRID_CONFIG.gridOffsetY;
 
     // Draw Playhead Indicators

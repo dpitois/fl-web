@@ -33,6 +33,7 @@ export interface SequencerState {
   isPlaying: boolean;
   currentStep: number;
   pattern: Pattern;
+  masterVolume: number; // 0 to 1
 }
 
 export interface ProjectData {

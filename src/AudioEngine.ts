@@ -13,6 +13,7 @@ export class AudioEngine {
 
   private instruments: Instrument[];
   private trackFilters: BiquadFilterNode[] = [];
+  private masterGain: GainNode;
 
   constructor(state: SequencerState) {
     this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
@@ -24,13 +25,18 @@ export class AudioEngine {
       new BassSynth(this.ctx),
     ];
 
+    // Master Gain
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.value = this.state.masterVolume;
+    this.masterGain.connect(this.ctx.destination);
+
     // Initialisation d'un filtre par piste
     this.state.pattern.tracks.forEach(() => {
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.value = 20000;
       filter.Q.value = 8; // Résonance pour l'effet sweep
-      filter.connect(this.ctx.destination);
+      filter.connect(this.masterGain); // Connexion au Master au lieu de ctx.destination
       this.trackFilters.push(filter);
     });
   }
@@ -60,6 +66,9 @@ export class AudioEngine {
   }
 
   private scheduleNote(step: number, time: number) {
+    // Update master volume
+    this.masterGain.gain.setTargetAtTime(this.state.masterVolume, time, 0.02);
+
     this.state.pattern.tracks.forEach((track, index) => {
       if (track.steps[step] && this.instruments[index] && !track.muted) {
         // Correction : 0 ?? 1 pour éviter que 0 soit ignoré
