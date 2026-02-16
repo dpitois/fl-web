@@ -41,9 +41,16 @@ canvas.addEventListener('mousedown', (e) => {
   const x = e.clientX - rect.left;
   const y = e.clientY - rect.top;
 
-  // Détection du clic sur un bouton de la grille
+  // 3a. Clic sur le bouton Play/Stop (15, 15, 100, 40)
+  if (x >= 15 && x <= 115 && y >= 15 && y <= 55) {
+    state.isPlaying ? audio.stop() : audio.start();
+    return;
+  }
+
+  // 3b. Détection du clic sur un bouton de la grille (offset Y: 70)
+  const gridOffsetY = 70;
   state.pattern.tracks.forEach((_, rowIndex) => {
-    const rowY = 20 + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
+    const rowY = gridOffsetY + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
     
     if (y >= rowY && y <= rowY + GRID_CONFIG.buttonHeight) {
       state.pattern.tracks[rowIndex].steps.forEach((_, colIndex) => {
@@ -57,16 +64,9 @@ canvas.addEventListener('mousedown', (e) => {
     }
   });
 
-  // Start audio on first interaction (browser requirement)
-  if (!state.isPlaying) {
-    audio.start();
-  } else {
-    // Si on clique en dehors de la grille (par exemple en bas), on pourrait gérer le stop
-    // Mais ici on va juste utiliser une touche clavier ou un bouton futur.
-    // Pour l'instant, toggle simple Play/Stop sur clic fond
-    if (y > (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * GRID_CONFIG.rows + 20) {
-        state.isPlaying ? audio.stop() : audio.start();
-    }
+  // Start audio on first interaction if needed
+  if (!state.isPlaying && audio.getContext().state === 'suspended') {
+    audio.getContext().resume();
   }
 });
 

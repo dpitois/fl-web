@@ -18,7 +18,7 @@ export class CanvasRenderer {
 
   public resize() {
     const width = GRID_CONFIG.labelWidth + (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter) * GRID_CONFIG.steps + 20;
-    const height = (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * GRID_CONFIG.rows + 40;
+    const height = (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * GRID_CONFIG.rows + 100;
     
     this.canvas.width = width;
     this.canvas.height = height;
@@ -100,9 +100,24 @@ export class CanvasRenderer {
     // Draw Main Panel
     this.drawBevelRect(5, 5, this.canvas.width - 10, this.canvas.height - 10);
 
+    // Toolbar Area (top)
+    this.drawBevelRect(15, 15, 100, 40, state.isPlaying); // Play Button
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.font = 'bold 14px "Courier New", monospace';
+    this.ctx.textAlign = 'center';
+    this.ctx.fillText(state.isPlaying ? 'STOP' : 'PLAY', 65, 40);
+
+    // BPM Display
+    this.drawBevelRect(125, 15, 120, 40, true); // Inset display
+    this.ctx.fillStyle = '#00FF00'; // Green digital look
+    this.ctx.font = '20px "Courier New", monospace';
+    this.ctx.textAlign = 'center';
+    this.ctx.fillText(`${state.bpm} BPM`, 185, 42);
+
     // Draw Tracks
+    const gridOffsetY = 70;
     state.pattern.tracks.forEach((track, rowIndex) => {
-      const y = 20 + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
+      const y = gridOffsetY + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
       
       // Track Label
       this.ctx.fillStyle = this.theme.text;
@@ -115,13 +130,22 @@ export class CanvasRenderer {
         const x = GRID_CONFIG.labelWidth + colIndex * (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter);
         const isPlaying = state.isPlaying && state.currentStep === colIndex;
         
+        // Alternance de couleur par groupe de 4 steps
+        const isGroupAlt = Math.floor(colIndex / 4) % 2 === 1;
+        const originalInactive = this.theme.stepInactive;
+        if (isGroupAlt && !active) {
+            this.theme.stepInactive = '#888888'; // Plus sombre
+        }
+        
         this.drawStepButton(x, y, active, isPlaying);
+        this.theme.stepInactive = originalInactive;
       });
     });
 
-    // Draw Transport Info (BPM)
+    // Footer info
     this.ctx.fillStyle = this.theme.text;
+    this.ctx.font = '10px "Courier New", monospace';
     this.ctx.textAlign = 'left';
-    this.ctx.fillText(`BPM: ${state.bpm} | STEP: ${state.currentStep + 1}`, 20, this.canvas.height - 20);
+    this.ctx.fillText(`FL-90S CANVAS V1.0 - STEP: ${state.currentStep + 1}`, 20, this.canvas.height - 15);
   }
 }
