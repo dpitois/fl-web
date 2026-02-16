@@ -47,7 +47,7 @@ canvas.addEventListener('mousedown', (e) => {
     return;
   }
 
-  // 3b. Détection du clic sur un bouton de la grille (offset Y: 70)
+  // 3c. Détection du clic sur un bouton de la grille (offset Y: 70)
   const gridOffsetY = 70;
   state.pattern.tracks.forEach((_, rowIndex) => {
     const rowY = gridOffsetY + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
@@ -69,6 +69,24 @@ canvas.addEventListener('mousedown', (e) => {
     audio.getContext().resume();
   }
 });
+
+// Gestion de la molette pour le Knob BPM
+canvas.addEventListener('wheel', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+
+  // Zone du Knob BPM (235, 30, radius 15)
+  const dx = x - 235;
+  const dy = y - 30;
+  const distance = Math.sqrt(dx * dx + dy * dy);
+
+  if (distance <= 20) { // Un peu plus large pour le confort
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? -1 : 1;
+    state.bpm = Math.max(40, Math.min(250, state.bpm + delta));
+  }
+}, { passive: false });
 
 // Gestion du clavier pour Play/Stop
 window.addEventListener('keydown', (e) => {

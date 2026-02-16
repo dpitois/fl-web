@@ -1,16 +1,16 @@
 import type { Theme } from '@types';
 
 export const WIN95_THEME: Theme = {
-  bg: '#444444',
-  panelBg: '#C0C0C0',
-  panelBevelLight: '#FFFFFF',
-  panelBevelDark: '#808080',
-  stepActive: '#FF4D00', // Orange vif style FL
-  stepInactive: '#999999',
-  stepBevelLight: '#DFDFDF',
-  stepBevelDark: '#444444',
-  playhead: 'rgba(255, 255, 255, 0.3)',
-  text: '#000000',
+  bg: '#1A1A1A',          // Fond très sombre
+  panelBg: '#333333',     // Panneau gris foncé
+  panelBevelLight: '#666666',
+  panelBevelDark: '#000000',
+  stepActive: '#FFCC00',  // Jaune/Orange vif pour les LED
+  stepInactive: '#444444', // Steps normaux (sombre)
+  stepBevelLight: '#555555',
+  stepBevelDark: '#222222',
+  playhead: 'rgba(255, 255, 255, 0.4)',
+  text: '#E0E0E0',        // Texte clair
 };
 
 export const GRID_CONFIG = {

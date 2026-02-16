@@ -94,6 +94,47 @@ export class CanvasRenderer {
     }
   }
 
+  private drawKnob(x: number, y: number, radius: number, value: number, min: number, max: number, label: string) {
+    const startAngle = 0.75 * Math.PI;
+    const endAngle = 2.25 * Math.PI;
+    const range = max - min;
+    const percent = (value - min) / range;
+    const currentAngle = startAngle + (endAngle - startAngle) * percent;
+
+    // Outer circle (bevel)
+    this.ctx.beginPath();
+    this.ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    this.ctx.fillStyle = this.theme.panelBevelDark;
+    this.ctx.fill();
+    this.ctx.strokeStyle = this.theme.panelBevelLight;
+    this.ctx.lineWidth = 2;
+    this.ctx.stroke();
+
+    // Inner circle (knob face)
+    this.ctx.beginPath();
+    this.ctx.arc(x, y, radius - 2, 0, 2 * Math.PI);
+    this.ctx.fillStyle = this.theme.panelBg;
+    this.ctx.fill();
+
+    // Indicator line
+    this.ctx.beginPath();
+    this.ctx.moveTo(x, y);
+    this.ctx.lineTo(
+      x + Math.cos(currentAngle) * (radius - 5),
+      y + Math.sin(currentAngle) * (radius - 5)
+    );
+    this.ctx.strokeStyle = this.theme.stepActive;
+    this.ctx.lineWidth = 3;
+    this.ctx.lineCap = 'round';
+    this.ctx.stroke();
+
+    // Label
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.font = 'bold 9px Arial';
+    this.ctx.textAlign = 'center';
+    this.ctx.fillText(label, x, y + radius + 12);
+  }
+
   public render(state: SequencerState) {
     this.clear();
 
@@ -108,11 +149,14 @@ export class CanvasRenderer {
     this.ctx.fillText(state.isPlaying ? 'STOP' : 'PLAY', 65, 40);
 
     // BPM Display
-    this.drawBevelRect(125, 15, 120, 40, true); // Inset display
-    this.ctx.fillStyle = '#00FF00'; // Green digital look
-    this.ctx.font = '20px "Courier New", monospace';
+    this.drawBevelRect(125, 15, 80, 40, true); // Inset display
+    this.ctx.fillStyle = '#FF0000';
+    this.ctx.font = 'bold 20px "Courier New", monospace';
     this.ctx.textAlign = 'center';
-    this.ctx.fillText(`${state.bpm} BPM`, 185, 42);
+    this.ctx.fillText(`${state.bpm}`, 165, 42);
+
+    // BPM Knob
+    this.drawKnob(235, 30, 15, state.bpm, 40, 250, 'TEMPO');
 
     // Draw Tracks
     const gridOffsetY = 70;
@@ -130,11 +174,11 @@ export class CanvasRenderer {
         const x = GRID_CONFIG.labelWidth + colIndex * (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter);
         const isPlaying = state.isPlaying && state.currentStep === colIndex;
         
-        // Alternance de couleur par groupe de 4 steps
+        // Alternance de couleur par groupe de 4 steps (Plus sombre pour les groupes alternés)
         const isGroupAlt = Math.floor(colIndex / 4) % 2 === 1;
         const originalInactive = this.theme.stepInactive;
         if (isGroupAlt && !active) {
-            this.theme.stepInactive = '#888888'; // Plus sombre
+            this.theme.stepInactive = '#2A2A2A'; // Très sombre pour le contraste
         }
         
         this.drawStepButton(x, y, active, isPlaying);
