@@ -181,6 +181,30 @@ export class CanvasRenderer {
 
     // Draw Tracks
     const gridOffsetY = 70;
+
+    // Draw Playhead Indicators (The "mini track" of LEDs)
+    const playheadY = gridOffsetY - 25;
+    state.pattern.tracks[0].steps.forEach((_, colIndex) => {
+      const x = GRID_CONFIG.labelWidth + colIndex * (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter) + (GRID_CONFIG.buttonWidth / 2) - 4;
+      const isActive = state.currentStep === colIndex;
+      
+      // LED Housing
+      this.ctx.fillStyle = this.theme.panelBevelDark;
+      this.ctx.fillRect(x - 1, playheadY - 1, 10, 10);
+      
+      // LED Light
+      this.ctx.fillStyle = isActive ? '#FF0000' : '#440000'; // Rouge vif si actif, rouge sombre sinon
+      this.ctx.fillRect(x, playheadY, 8, 8);
+      
+      if (isActive) {
+          // Glow effect
+          this.ctx.shadowBlur = 5;
+          this.ctx.shadowColor = '#FF0000';
+          this.ctx.fillRect(x + 2, playheadY + 2, 4, 4);
+          this.ctx.shadowBlur = 0;
+      }
+    });
+
     state.pattern.tracks.forEach((track, rowIndex) => {
       const y = gridOffsetY + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
       
