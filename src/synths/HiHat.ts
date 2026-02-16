@@ -2,9 +2,21 @@ import type { Instrument } from '@types';
 
 export class HiHatSynth implements Instrument {
   private ctx: AudioContext;
+  private noiseBuffer: AudioBuffer;
+  private filter: BiquadFilterNode;
+  private outBus: GainNode;
 
-  constructor(ctx: AudioContext) {
+  constructor(ctx: AudioContext, destination: AudioNode) {
     this.ctx = ctx;
+    this.noiseBuffer = this.createNoiseBuffer();
+    
+    this.filter = this.ctx.createBiquadFilter();
+    this.filter.type = 'highpass';
+    this.filter.frequency.value = 7000;
+
+    this.outBus = this.ctx.createGain();
+    this.filter.connect(this.outBus);
+    this.outBus.connect(destination);
   }
 
   private createNoiseBuffer() {
@@ -17,22 +29,19 @@ export class HiHatSynth implements Instrument {
     return buffer;
   }
 
-  trigger(time: number, volume: number = 1, destination: AudioNode) {
+  trigger(time: number, volume: number = 1) {
     const noise = this.ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer();
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.value = 7000;
+    noise.buffer = this.noiseBuffer;
 
     const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(volume * 0.3, time);
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(volume * 0.3, time + 0.002);
     gain.gain.exponentialRampToValueAtTime(0.01, time + 0.05);
 
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(destination);
+    noise.connect(gain);
+    gain.connect(this.filter);
 
     noise.start(time);
+    noise.stop(time + 0.05);
   }
 }

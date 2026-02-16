@@ -2,12 +2,15 @@ import type { Instrument } from '@types';
 
 export class BassSynth implements Instrument {
   private ctx: AudioContext;
+  private outBus: GainNode;
 
-  constructor(ctx: AudioContext) {
+  constructor(ctx: AudioContext, destination: AudioNode) {
     this.ctx = ctx;
+    this.outBus = this.ctx.createGain();
+    this.outBus.connect(destination);
   }
 
-  trigger(time: number, volume: number = 1, destination: AudioNode) {
+  trigger(time: number, volume: number = 1) {
     const osc = this.ctx.createOscillator();
     const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
@@ -24,7 +27,7 @@ export class BassSynth implements Instrument {
 
     osc.connect(filter);
     filter.connect(gain);
-    gain.connect(destination);
+    gain.connect(this.outBus);
 
     osc.start(time);
     osc.stop(time + 0.4);

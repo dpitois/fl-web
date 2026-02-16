@@ -49,5 +49,5 @@ export interface ProjectData {
 }
 
 export interface Instrument {
-  trigger(time: number, volume: number, destination: AudioNode): void;
+  trigger(time: number, volume: number): void;
 }

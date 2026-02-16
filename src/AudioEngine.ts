@@ -11,39 +11,45 @@ export class AudioEngine {
   private timerID?: number;
   private state: SequencerState;
 
-  private instruments: Instrument[];
+  private instruments: Instrument[] = [];
   private trackFilters: BiquadFilterNode[] = [];
   private masterGain: GainNode;
 
   constructor(state: SequencerState) {
     this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
     this.state = state;
-    this.instruments = [
-      new KickSynth(this.ctx),
-      new SnareSynth(this.ctx),
-      new HiHatSynth(this.ctx),
-      new BassSynth(this.ctx),
-    ];
 
-    // Master Gain
+    // 1. Master Gain
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = this.state.masterVolume;
     this.masterGain.connect(this.ctx.destination);
 
-    // Initialisation d'un filtre par piste
+    // 2. Initialisation des filtres par piste
     this.state.pattern.tracks.forEach(() => {
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.value = 20000;
-      filter.Q.value = 8; // Résonance pour l'effet sweep
-      filter.connect(this.masterGain); // Connexion au Master au lieu de ctx.destination
+      filter.Q.value = 8;
+      filter.connect(this.masterGain);
       this.trackFilters.push(filter);
     });
+
+    // 3. Création des instruments connectés à leurs filtres respectifs
+    this.instruments = [
+      new KickSynth(this.ctx, this.trackFilters[0]),
+      new SnareSynth(this.ctx, this.trackFilters[1]),
+      new HiHatSynth(this.ctx, this.trackFilters[2]),
+      new BassSynth(this.ctx, this.trackFilters[3]),
+    ];
   }
 
   public async start() {
     if (this.ctx.state === 'suspended') {
       await this.ctx.resume();
+      
+      // Warm-up : on joue un silence sur tous les instruments pour "réveiller" le graphe
+      const now = this.ctx.currentTime;
+      this.instruments.forEach(inst => inst.trigger(now, 0));
     }
     this.state.isPlaying = true;
     this.nextNoteTime = this.ctx.currentTime;
@@ -79,7 +85,7 @@ export class AudioEngine {
         this.trackFilters[index].frequency.setTargetAtTime(freq, time, 0.02);
         this.trackFilters[index].Q.setTargetAtTime(8, time, 0.02);
 
-        this.instruments[index].trigger(time, track.volume, this.trackFilters[index]);
+        this.instruments[index].trigger(time, track.volume);
       }
     });
   }
