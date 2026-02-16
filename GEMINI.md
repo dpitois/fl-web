@@ -11,10 +11,10 @@ FL-90s-CANVAS is a retro-styled digital audio workstation (DAW) and sequencer im
 
 ## 🏗️ Architecture
 The project is structured into several key modules:
-- **AudioEngine:** Orchestrates instruments, effects (Filters, Distortion), and precise timing using a look-ahead scheduler.
+- **AudioEngine:** Orchestrates instruments, effects (Filters, Distortion), and precise timing using a look-ahead scheduler. It utilizes an event queue to synchronize visual step updates with the Web Audio context time, ensuring zero-latency feedback.
 - **CanvasRenderer:** A lightweight wrapper that scales and delegates the rendering process to the UI component tree.
-- **UI Engine (`src/ui/`):** A custom component-based framework providing layout containers (`StackPanel`, `Panel`) and interactive elements (`Button`, `Knob`, `Slider`, `StepButton`).
-- **Instruments (`src/synths/`):** Custom synthesizers (Kick, Snare, HiHat, Bass) implementing a common `Instrument` interface.
+- **UI Engine (`src/ui/`):** A custom component-based framework providing layout containers (`StackPanel`, `Panel`) and interactive elements (`Button`, `Knob`, `Slider`, `StepButton`). Components support dynamic callbacks for real-time state updates without full reconstruction.
+- **Background Engine:** A CSS-based demoscene-style animated gradient system using `@property` for high-performance rotation and color pulsing.
 - **State Management:** Centralized `SequencerState` synchronized with the UI and Audio engines.
 
 ## 🛠️ Building and Running
