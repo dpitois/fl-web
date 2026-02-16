@@ -4,6 +4,7 @@ import { WIN95_THEME, THEMES, GRID_CONFIG, INITIAL_BPM } from '@constants';
 import { PRESETS } from './presets';
 import type { SequencerState, ProjectData, Step, Track, InstrumentType, Pattern } from '@types';
 
+// --- HELPERS ---
 const s = (active: boolean, pitch: number = 0): Step => ({ active, pitch });
 
 const createTrack = (id: string, name: string, type: InstrumentType): Track => ({
@@ -15,12 +16,14 @@ const createEmptyPattern = (name: string, trackCount: number = 4): Pattern => {
     return { name, tracks: Array(trackCount).fill(0).map((_, i) => createTrack(`${Date.now()}-${i}`, `Track ${i+1}`, types[i])) };
 };
 
+// --- INITIAL STATE ---
 const state: SequencerState & { genreName?: string } = {
   bpm: INITIAL_BPM, isPlaying: false, currentStep: 0, currentPatternIndex: 0,
   patterns: Array(8).fill(0).map((_, i) => createEmptyPattern(`Pattern ${i+1}`)),
   genreName: 'INIT', masterVolume: 0.7,
 };
 
+// --- PERSISTENCE ---
 const getProjectData = (): ProjectData => ({
   version: '1.1', bpm: state.bpm, genreName: state.genreName || 'CUSTOM', currentPatternIndex: state.currentPatternIndex,
   patterns: state.patterns.map(p => ({ ...p, tracks: p.tracks.map(t => ({ ...t, steps: t.steps.map(st => ({...st})) })) })),
@@ -42,9 +45,13 @@ const exportFile = () => {
 };
 const triggerImport = () => {
   const input = document.createElement('input'); input.type = 'file'; input.accept = '.json';
-  input.onchange = (e: any) => {
-    const reader = new FileReader(); reader.onload = (re) => loadProjectData(JSON.parse(re.target?.result as string));
-    reader.readAsText(e.target.files[0]);
+  input.onchange = (e: Event) => {
+    const target = e.target as HTMLInputElement;
+    if (!target.files) return;
+    const reader = new FileReader(); reader.onload = (re) => {
+        if (re.target?.result) loadProjectData(JSON.parse(re.target.result as string));
+    };
+    reader.readAsText(target.files[0]);
   };
   input.click();
 };
@@ -58,7 +65,7 @@ if (saved) { try { loadProjectData(JSON.parse(saved)); } catch(e) {} }
 
 let currentThemeIndex = 0;
 let currentGenreIndex = -1;
-let clipboardPattern: any = null;
+let clipboardPattern: Pattern | null = null;
 
 canvas.addEventListener('mousedown', (e) => {
   const rect = canvas.getBoundingClientRect();
@@ -77,7 +84,7 @@ canvas.addEventListener('mousedown', (e) => {
       const pattern = state.patterns[state.currentPatternIndex];
       preset.pattern.forEach((steps, i) => {
           if (pattern.tracks[i]) {
-              pattern.tracks[i].steps = steps.map(s => ({...s}));
+              pattern.tracks[i].steps = steps.map(step => ({...step}));
               if (preset.volumes) pattern.tracks[i].volume = preset.volumes[i];
               if (preset.cutoffs) pattern.tracks[i].cutoff = preset.cutoffs[i];
               if (preset.distortions) pattern.tracks[i].distortionAmount = preset.distortions[i];
@@ -98,28 +105,19 @@ canvas.addEventListener('mousedown', (e) => {
           const px = 120 + i * 35;
           if (x >= px && x <= px + 30) { state.currentPatternIndex = i; saveLocal(); return; }
       }
-      
-      // COPY
-      if (x >= 410 && x <= 460) {
-          const currentPattern = state.patterns[state.currentPatternIndex];
-          clipboardPattern = JSON.parse(JSON.stringify(currentPattern));
-          return;
-      }
-
-      // PASTE
+      if (x >= 410 && x <= 460) { clipboardPattern = JSON.parse(JSON.stringify(state.patterns[state.currentPatternIndex])); return; }
       if (x >= 470 && x <= 520 && clipboardPattern) {
-          const currentPattern = state.patterns[state.currentPatternIndex];
-          clipboardPattern.tracks.forEach((sourceTrack: any, i: number) => {
-              if (currentPattern.tracks[i]) {
-                  currentPattern.tracks[i].steps = sourceTrack.steps.map((st: any) => ({ ...st }));
-                  currentPattern.tracks[i].volume = sourceTrack.volume;
-                  currentPattern.tracks[i].cutoff = sourceTrack.cutoff;
-                  currentPattern.tracks[i].distortionAmount = sourceTrack.distortionAmount;
-                  currentPattern.tracks[i].muted = sourceTrack.muted;
+          const curP = state.patterns[state.currentPatternIndex];
+          clipboardPattern.tracks.forEach((sourceT, i) => {
+              if (curP.tracks[i]) {
+                  curP.tracks[i].steps = sourceT.steps.map(st => ({...st}));
+                  curP.tracks[i].volume = sourceT.volume;
+                  curP.tracks[i].cutoff = sourceT.cutoff;
+                  curP.tracks[i].distortionAmount = sourceT.distortionAmount;
+                  curP.tracks[i].muted = sourceT.muted;
               }
           });
-          saveLocal();
-          return;
+          saveLocal(); return;
       }
   }
 
@@ -137,15 +135,13 @@ canvas.addEventListener('mousedown', (e) => {
     const rowY = gridOffsetY + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
     if (x >= 20 && x <= 32 && y >= rowY + 11 && y <= rowY + 23) { track.muted = !track.muted; saveLocal(); return; }
     
-    // Type Selector
     if (x >= GRID_CONFIG.labelWidth - 100 && x <= GRID_CONFIG.labelWidth - 15 && y >= rowY + 22 && y <= rowY + 34) {
         const types: InstrumentType[] = ['kick', 'snare', 'hihat', 'bass'];
         track.type = types[(types.indexOf(track.type) + 1) % types.length];
-        state.patterns.forEach(p => p.tracks[rowIndex].type = track.type);
+        state.patterns.forEach(p => { if (p.tracks[rowIndex]) p.tracks[rowIndex].type = track.type; });
         audio.rebuildAudioGraph(); saveLocal(); return;
     }
 
-    // DEL Button (à droite)
     const delX = GRID_CONFIG.labelWidth + 16 * (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter) + 10;
     if (rowIndex >= 4 && x >= delX && x <= delX + 30 && y >= rowY + 11 && y <= rowY + 26) {
         state.patterns.forEach(p => p.tracks.splice(rowIndex, 1));

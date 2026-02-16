@@ -1,4 +1,4 @@
-import type { Theme, SequencerState } from '@types';
+import type { Theme, SequencerState, Step } from '@types';
 import { GRID_CONFIG } from '@constants';
 
 export class CanvasRenderer {
@@ -16,22 +16,18 @@ export class CanvasRenderer {
     this.resize();
   }
 
-  public setTheme(theme: any) {
+  public setTheme(theme: Theme) {
     this.theme = theme;
   }
 
   public resize() {
-    // Largeur : Label area (220) + Steps (16 * 44 = 704) + DEL button (50) + padding
     const logicalWidth = 1020; 
     const logicalHeight = (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * 8 + 240;
-    
     const scaleX = window.innerWidth / logicalWidth;
     const scaleY = window.innerHeight / logicalHeight;
     let scale = Math.min(scaleX, scaleY);
-
     const maxWidth = 1250;
     if (logicalWidth * scale > maxWidth) scale = maxWidth / logicalWidth;
-
     this.currentScale = scale;
     this.canvas.width = logicalWidth * this.currentScale;
     this.canvas.height = logicalHeight * this.currentScale;
@@ -58,7 +54,7 @@ export class CanvasRenderer {
     this.ctx.stroke();
   }
 
-  private drawStepButton(x: number, y: number, step: any, playing: boolean) {
+  private drawStepButton(x: number, y: number, step: Step, playing: boolean) {
     const w = GRID_CONFIG.buttonWidth;
     const h = GRID_CONFIG.buttonHeight;
     this.ctx.fillStyle = step.active ? this.theme.stepActive : this.theme.stepInactive;
@@ -135,7 +131,6 @@ export class CanvasRenderer {
     const logicalHeight = this.canvas.height / this.currentScale;
     this.drawBevelRect(5, 5, logicalWidth - 10, logicalHeight - 10);
 
-    // --- TOOLBAR Row 1 ---
     let currX = 15;
     const toolbarY = 15;
     this.drawBevelRect(currX, toolbarY, 80, 45, state.isPlaying);
@@ -153,7 +148,6 @@ export class CanvasRenderer {
     currX += 45;
     this.drawSlider(currX, toolbarY + 10, 100, 25, state.masterVolume, 'MASTER');
     
-    // Right side buttons
     const rightSideW = 350; 
     currX = logicalWidth - rightSideW - 15;
     const genreW = 80;
@@ -163,7 +157,7 @@ export class CanvasRenderer {
     this.ctx.textAlign = 'center';
     this.ctx.fillText('GENRE', currX + genreW / 2, toolbarY + 13);
     this.ctx.font = 'bold 11px Arial';
-    this.ctx.fillText((state as any).genreName || 'NONE', currX + genreW / 2, toolbarY + 30);
+    this.ctx.fillText((state as SequencerState & { genreName?: string }).genreName || 'NONE', currX + genreW / 2, toolbarY + 30);
     currX += genreW + 10;
     ['SAV', 'EXP', 'IMP'].forEach(label => {
         this.drawBevelRect(currX, toolbarY, 50, 45);
@@ -179,7 +173,6 @@ export class CanvasRenderer {
     this.ctx.font = 'bold 11px Arial';
     this.ctx.fillText(this.theme.name, currX + 40, toolbarY + 30);
 
-    // --- TOOLBAR Row 2 (Pages) ---
     const pageY = 75;
     this.ctx.fillStyle = this.theme.text;
     this.ctx.font = 'bold 10px Arial';
@@ -193,19 +186,16 @@ export class CanvasRenderer {
         this.ctx.fillText(`${i + 1}`, px + 15, pageY + 17);
     }
 
-    // Copy / Paste Buttons
     const cpX = 410;
     this.drawBevelRect(cpX, pageY, 50, 25);
     this.ctx.fillStyle = this.theme.text;
     this.ctx.font = 'bold 10px Arial';
     this.ctx.fillText('COPY', cpX + 25, pageY + 17);
-
     const psX = 470;
     this.drawBevelRect(psX, pageY, 50, 25);
     this.ctx.fillStyle = this.theme.text;
     this.ctx.fillText('PASTE', psX + 25, pageY + 17);
 
-    // --- TRACKS ---
     const gridOffsetY = GRID_CONFIG.gridOffsetY;
     const playheadY = gridOffsetY - 30;
     this.ctx.fillStyle = this.theme.text;

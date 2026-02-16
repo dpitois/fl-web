@@ -20,7 +20,8 @@ export class AudioEngine {
   private masterGain: GainNode;
 
   constructor(state: SequencerState) {
-    this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    this.ctx = new AudioContextClass();
     this.state = state;
 
     this.masterGain = this.ctx.createGain();
