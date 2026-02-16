@@ -48,8 +48,8 @@ canvas.addEventListener('mousedown', (e) => {
     return;
   }
 
-  // 3d. Clic sur le bouton SKIN (270, 15, 60, 40)
-  if (x >= 270 && x <= 330 && y >= 15 && y <= 55) {
+  // 3d. Clic sur le bouton SKIN (270, 15, 80, 40)
+  if (x >= 270 && x <= 350 && y >= 15 && y <= 55) {
     currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
     renderer.setTheme(THEMES[currentThemeIndex]);
     return;

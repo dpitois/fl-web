@@ -168,12 +168,16 @@ export class CanvasRenderer {
     // BPM Knob
     this.drawKnob(235, 30, 15, state.bpm, 40, 250, 'TEMPO');
 
-    // Skin Button
-    this.drawBevelRect(270, 15, 60, 40);
+    // Skin Selector
+    const skinX = 270;
+    const skinWidth = 80;
+    this.drawBevelRect(skinX, 15, skinWidth, 40);
     this.ctx.fillStyle = this.theme.text;
-    this.ctx.font = 'bold 12px "Courier New", monospace';
+    this.ctx.font = 'bold 9px "Courier New", monospace';
     this.ctx.textAlign = 'center';
-    this.ctx.fillText('SKIN', 300, 40);
+    this.ctx.fillText('SKIN', skinX + skinWidth / 2, 26);
+    this.ctx.font = 'bold 11px Arial';
+    this.ctx.fillText(this.theme.name, skinX + skinWidth / 2, 42);
 
     // Draw Tracks
     const gridOffsetY = 70;

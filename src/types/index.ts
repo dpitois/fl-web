@@ -1,4 +1,5 @@
 export interface Theme {
+  name: string;
   bg: string;
   panelBg: string;
   panelBevelLight: string;

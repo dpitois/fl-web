@@ -3,6 +3,7 @@ import type { Theme } from '@types';
 export const UI_SCALE = 1.25;
 
 export const WIN95_THEME: Theme = {
+  name: 'WIN95',
   bg: '#1A1A1A',
   panelBg: '#333333',
   panelBevelLight: '#666666',
@@ -16,6 +17,7 @@ export const WIN95_THEME: Theme = {
 };
 
 export const MONOKAI_THEME: Theme = {
+  name: 'MONOKAI',
   bg: '#272822',
   panelBg: '#3E3D32',
   panelBevelLight: '#75715E',
@@ -29,6 +31,7 @@ export const MONOKAI_THEME: Theme = {
 };
 
 export const NORD_THEME: Theme = {
+  name: 'NORDIC',
   bg: '#2E3440',
   panelBg: '#3B4252',
   panelBevelLight: '#4C566A',
