@@ -1,6 +1,7 @@
 import { AudioEngine } from './AudioEngine';
 import { CanvasRenderer } from './CanvasRenderer';
 import { WIN95_THEME, THEMES, GRID_CONFIG, INITIAL_BPM, UI_SCALE } from '@constants';
+import { PRESETS } from './presets';
 import type { SequencerState, Pattern } from '@types';
 
 // 1. État Initial
@@ -23,11 +24,12 @@ initialPattern.tracks[2].steps[6] = true;
 initialPattern.tracks[2].steps[10] = true;
 initialPattern.tracks[2].steps[14] = true;
 
-const state: SequencerState = {
+const state: SequencerState & { genreName?: string } = {
   bpm: INITIAL_BPM,
   isPlaying: false,
   currentStep: 0,
   pattern: initialPattern,
+  genreName: 'CUSTOM',
 };
 
 // 2. Initialisation des moteurs
@@ -35,6 +37,7 @@ const canvas = document.getElementById('app-canvas') as HTMLCanvasElement;
 const renderer = new CanvasRenderer(canvas, WIN95_THEME);
 const audio = new AudioEngine(state);
 let currentThemeIndex = 0;
+let currentGenreIndex = -1;
 
 // 3. Gestion des interactions
 canvas.addEventListener('mousedown', (e) => {
@@ -52,6 +55,23 @@ canvas.addEventListener('mousedown', (e) => {
   if (x >= 270 && x <= 350 && y >= 15 && y <= 55) {
     currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
     renderer.setTheme(THEMES[currentThemeIndex]);
+    return;
+  }
+
+  // 3f. Clic sur le bouton GENRE (360, 15, 80, 40)
+  if (x >= 360 && x <= 440 && y >= 15 && y <= 55) {
+    currentGenreIndex = (currentGenreIndex + 1) % PRESETS.length;
+    const preset = PRESETS[currentGenreIndex];
+    
+    state.bpm = preset.bpm;
+    state.genreName = preset.name;
+    
+    // Application du pattern
+    preset.pattern.forEach((steps, trackIndex) => {
+      if (state.pattern.tracks[trackIndex]) {
+        state.pattern.tracks[trackIndex].steps = [...steps];
+      }
+    });
     return;
   }
 

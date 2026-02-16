@@ -179,6 +179,19 @@ export class CanvasRenderer {
     this.ctx.font = 'bold 11px Arial';
     this.ctx.fillText(this.theme.name, skinX + skinWidth / 2, 42);
 
+    // Genre Selector
+    const genreX = 360;
+    const genreWidth = 80;
+    this.drawBevelRect(genreX, 15, genreWidth, 40);
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.font = 'bold 9px "Courier New", monospace';
+    this.ctx.fillText('GENRE', genreX + genreWidth / 2, 26);
+    this.ctx.font = 'bold 11px Arial';
+    // Le nom du genre sera passé via l'état ou géré autrement, 
+    // pour l'instant on va l'afficher statiquement ou via un paramètre additionnel.
+    // Ajoutons une propriété optionnelle au SequencerState pour le nom du preset.
+    this.ctx.fillText((state as any).genreName || 'NONE', genreX + genreWidth / 2, 42);
+
     // Draw Tracks
     const gridOffsetY = GRID_CONFIG.gridOffsetY;
 
