@@ -10,6 +10,7 @@ export class AudioEngine {
   private nextNoteTime: number = 0;
   private timerID?: number;
   private state: SequencerState;
+  public onStepChange?: (step: number) => void;
 
   private trackChains: {
     instrument: Instrument;
@@ -99,6 +100,10 @@ export class AudioEngine {
     const secondsPerStep = secondsPerBeat / 4;
     this.nextNoteTime += secondsPerStep;
     this.state.currentStep = (this.state.currentStep + 1) % 16;
+    
+    if (this.onStepChange) {
+        this.onStepChange(this.state.currentStep);
+    }
   }
 
   private scheduleNote(step: number, time: number) {

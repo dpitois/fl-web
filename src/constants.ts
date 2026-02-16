@@ -50,8 +50,8 @@ export const GRID_CONFIG = {
   buttonWidth: 40,
   buttonHeight: 34,
   gutter: 4,
-  labelWidth: 220,  // Augmenté de 190 à 220
-  gridOffsetY: 140, // Augmenté de 110 à 140
+  labelWidth: 245,  // Ajusté précisément
+  gridOffsetY: 140,
 };
 
 export const INITIAL_BPM = 125;
