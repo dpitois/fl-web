@@ -85,7 +85,7 @@ export const PRESETS: GenrePreset[] = [
     distortions: [0.6, 0.1, 0, 0.7],
     pattern: [
       [s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
-      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false)],
       [s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true)],
       [s(false), s(true, -2), s(true, -2), s(false), s(false), s(true, -2), s(true, -2), s(false), s(false), s(true, -2), s(true, -2), s(false), s(false), s(true, -2), s(true, -2), s(false)],
     ]
@@ -101,6 +101,45 @@ export const PRESETS: GenrePreset[] = [
       [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(true)],
       [s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false)],
       [s(false), s(true), s(true), s(true), s(false), s(true), s(true), s(true), s(false), s(true), s(true), s(true), s(false), s(true), s(true), s(true)],
+    ]
+  },
+  {
+    name: 'ACID',
+    bpm: 130,
+    volumes: [0.9, 0.7, 0.6, 0.8],
+    cutoffs: [1.0, 1.0, 0.9, 0.3],
+    distortions: [0.1, 0, 0, 0.6],
+    pattern: [
+      [s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false)],
+      [s(true, 0), s(true, 0), s(true, 12), s(true, 0), s(true, 0), s(true, 0), s(true, 10), s(true, 0), s(true, 7), s(true, 0), s(true, 0), s(true, 12), s(true, 0), s(true, 5), s(true, 0), s(true, 0)],
+    ]
+  },
+  {
+    name: 'TRANCE',
+    bpm: 138,
+    volumes: [0.9, 0.7, 0.6, 0.8],
+    cutoffs: [1.0, 1.0, 1.0, 0.7],
+    distortions: [0, 0, 0, 0.1],
+    pattern: [
+      [s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(true), s(true), s(false), s(false), s(true), s(true), s(false), s(false), s(true), s(true), s(false), s(false), s(true), s(true)],
+      [s(true, -5), s(true, -5), s(true, -5), s(true, -5), s(true, 0), s(true, 0), s(true, 0), s(true, 0), s(true, 2), s(true, 2), s(true, 2), s(true, 2), s(true, -2), s(true, -2), s(true, -2), s(true, -2)],
+    ]
+  },
+  {
+    name: 'ACID TRANCE',
+    bpm: 145,
+    volumes: [1.0, 0.7, 0.7, 0.9],
+    cutoffs: [1.0, 1.0, 0.9, 0.4],
+    distortions: [0.2, 0, 0, 0.5],
+    pattern: [
+      [s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true)],
+      [s(true, 0), s(true, 3), s(true, 0), s(true, 0), s(true, 7), s(true, 0), s(true, 10), s(true, 0), s(true, 12), s(true, 0), s(true, 0), s(true, 7), s(true, 0), s(true, 5), s(true, 3), s(true, 0)],
     ]
   }
 ];
