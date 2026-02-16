@@ -1,5 +1,7 @@
 import type { Theme } from '@types';
 
+export const UI_SCALE = 1.25;
+
 export const WIN95_THEME: Theme = {
   bg: '#1A1A1A',          // Fond très sombre
   panelBg: '#333333',     // Panneau gris foncé

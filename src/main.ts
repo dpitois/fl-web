@@ -1,6 +1,6 @@
 import { AudioEngine } from './AudioEngine';
 import { CanvasRenderer } from './CanvasRenderer';
-import { WIN95_THEME, GRID_CONFIG, INITIAL_BPM } from '@constants';
+import { WIN95_THEME, GRID_CONFIG, INITIAL_BPM, UI_SCALE } from '@constants';
 import type { SequencerState, Pattern } from '@types';
 
 // 1. État Initial
@@ -38,8 +38,8 @@ const audio = new AudioEngine(state);
 // 3. Gestion des interactions
 canvas.addEventListener('mousedown', (e) => {
   const rect = canvas.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
+  const x = (e.clientX - rect.left) / UI_SCALE;
+  const y = (e.clientY - rect.top) / UI_SCALE;
 
   // 3a. Clic sur le bouton Play/Stop (15, 15, 100, 40)
   if (x >= 15 && x <= 115 && y >= 15 && y <= 55) {
@@ -84,8 +84,8 @@ canvas.addEventListener('mousedown', (e) => {
 // Gestion de la molette pour le Knob BPM
 canvas.addEventListener('wheel', (e) => {
   const rect = canvas.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
+  const x = (e.clientX - rect.left) / UI_SCALE;
+  const y = (e.clientY - rect.top) / UI_SCALE;
 
   // Zone du Knob BPM (235, 30, radius 15)
   const dx = x - 235;

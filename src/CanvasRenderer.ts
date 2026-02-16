@@ -1,5 +1,5 @@
 import type { Theme, SequencerState } from '@types';
-import { GRID_CONFIG } from '@constants';
+import { GRID_CONFIG, UI_SCALE } from '@constants';
 
 export class CanvasRenderer {
   private canvas: HTMLCanvasElement;
@@ -17,11 +17,11 @@ export class CanvasRenderer {
   }
 
   public resize() {
-    const width = GRID_CONFIG.labelWidth + (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter) * GRID_CONFIG.steps + 20;
-    const height = (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * GRID_CONFIG.rows + 100;
+    const logicalWidth = GRID_CONFIG.labelWidth + (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter) * GRID_CONFIG.steps + 20;
+    const logicalHeight = (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * GRID_CONFIG.rows + 100;
     
-    this.canvas.width = width;
-    this.canvas.height = height;
+    this.canvas.width = logicalWidth * UI_SCALE;
+    this.canvas.height = logicalHeight * UI_SCALE;
   }
 
   public clear() {
@@ -138,8 +138,14 @@ export class CanvasRenderer {
   public render(state: SequencerState) {
     this.clear();
 
+    this.ctx.save();
+    this.ctx.scale(UI_SCALE, UI_SCALE);
+
+    const logicalWidth = this.canvas.width / UI_SCALE;
+    const logicalHeight = this.canvas.height / UI_SCALE;
+
     // Draw Main Panel
-    this.drawBevelRect(5, 5, this.canvas.width - 10, this.canvas.height - 10);
+    this.drawBevelRect(5, 5, logicalWidth - 10, logicalHeight - 10);
 
     // Toolbar Area (top)
     this.drawBevelRect(15, 15, 100, 40, state.isPlaying); // Play Button
@@ -203,6 +209,8 @@ export class CanvasRenderer {
     this.ctx.fillStyle = this.theme.text;
     this.ctx.font = '10px "Courier New", monospace';
     this.ctx.textAlign = 'left';
-    this.ctx.fillText(`FL-90S CANVAS V1.0 - STEP: ${state.currentStep + 1}`, 20, this.canvas.height - 15);
+    this.ctx.fillText(`FL-90S CANVAS V1.0 - STEP: ${state.currentStep + 1}`, 20, logicalHeight - 15);
+
+    this.ctx.restore();
   }
 }
