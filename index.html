@@ -6,16 +6,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FL-90s-CANVAS</title>
     <style>
+      @property --angle {
+        syntax: '<angle>';
+        initial-value: 0deg;
+        inherits: false;
+      }
       body {
         margin: 0;
         padding: 0;
-        background-color: #222;
+        background: repeating-linear-gradient(
+          var(--angle),
+          #000000,
+          #000000 25px,
+          #000033 50px,
+          #000000 75px,
+          #000000 100px
+        );
+        background-size: 200% 200%;
+        background-position: center;
+        animation: rotateBackground 8s ease-in-out infinite alternate;
         display: flex;
         justify-content: center;
         align-items: center;
         height: 100vh;
         overflow: hidden;
         image-rendering: pixelated;
+      }
+      @keyframes rotateBackground {
+        from { 
+          --angle: -10deg;
+          filter: hue-rotate(0deg);
+        }
+        to { 
+          --angle: 10deg;
+          filter: hue-rotate(20deg);
+        }
       }
       canvas {
         box-shadow: 0 0 20px rgba(0,0,0,0.5);
