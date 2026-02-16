@@ -18,6 +18,7 @@ export interface Track {
   name: string;
   steps: Step[];
   volume: number;
+  muted: boolean;
 }
 
 export interface Pattern {

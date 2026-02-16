@@ -19,7 +19,7 @@ export const GRID_CONFIG = {
   buttonWidth: 40,
   buttonHeight: 30,
   gutter: 4,
-  labelWidth: 80,
+  labelWidth: 140, // Augmenté de 80 à 140
 };
 
 export const INITIAL_BPM = 125;

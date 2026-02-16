@@ -6,10 +6,10 @@ import type { SequencerState, Pattern } from '@types';
 // 1. État Initial
 const initialPattern: Pattern = {
   tracks: [
-    { id: 'kick', name: 'Kick', steps: Array(16).fill(false), volume: 1 },
-    { id: 'snare', name: 'Snare', steps: Array(16).fill(false), volume: 1 },
-    { id: 'hihat', name: 'HiHat', steps: Array(16).fill(false), volume: 1 },
-    { id: 'bass', name: 'Bass', steps: Array(16).fill(false), volume: 1 },
+    { id: 'kick', name: 'Kick', steps: Array(16).fill(false), volume: 0.8, muted: false },
+    { id: 'snare', name: 'Snare', steps: Array(16).fill(false), volume: 0.6, muted: false },
+    { id: 'hihat', name: 'HiHat', steps: Array(16).fill(false), volume: 0.4, muted: false },
+    { id: 'bass', name: 'Bass', steps: Array(16).fill(false), volume: 0.7, muted: false },
   ]
 };
 
@@ -47,8 +47,19 @@ canvas.addEventListener('mousedown', (e) => {
     return;
   }
 
-  // 3c. Détection du clic sur un bouton de la grille (offset Y: 70)
+  // 3b. Clics sur les contrôles de piste (Mute)
   const gridOffsetY = 70;
+  state.pattern.tracks.forEach((track, rowIndex) => {
+    const rowY = gridOffsetY + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
+    
+    // Check Mute Button (20, rowY + 10, 12x12)
+    if (x >= 20 && x <= 32 && y >= rowY + 10 && y <= rowY + 22) {
+      track.muted = !track.muted;
+      return;
+    }
+  });
+
+  // 3c. Détection du clic sur un bouton de la grille (offset Y: 70)
   state.pattern.tracks.forEach((_, rowIndex) => {
     const rowY = gridOffsetY + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
     
@@ -85,7 +96,23 @@ canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const delta = e.deltaY > 0 ? -1 : 1;
     state.bpm = Math.max(40, Math.min(250, state.bpm + delta));
+    return;
   }
+
+  // Knobs de volume des pistes (x: 60, y: rowY + 15, radius 12)
+  const gridOffsetY_wheel = 70;
+  state.pattern.tracks.forEach((track, rowIndex) => {
+    const rowY = gridOffsetY_wheel + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
+    const kdx = x - 60;
+    const kdy = y - (rowY + 15);
+    const kdist = Math.sqrt(kdx * kdx + kdy * kdy);
+
+    if (kdist <= 15) {
+      e.preventDefault();
+      const kdelta = e.deltaY > 0 ? -0.05 : 0.05;
+      track.volume = Math.max(0, Math.min(1, track.volume + kdelta));
+    }
+  });
 }, { passive: false });
 
 // Gestion du clavier pour Play/Stop

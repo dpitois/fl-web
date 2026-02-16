@@ -50,7 +50,7 @@ export class AudioEngine {
 
   private scheduleNote(step: number, time: number) {
     this.state.pattern.tracks.forEach((track, index) => {
-      if (track.steps[step] && this.instruments[index]) {
+      if (track.steps[step] && this.instruments[index] && !track.muted) {
         this.instruments[index].trigger(time, track.volume);
       }
     });

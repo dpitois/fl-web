@@ -163,10 +163,23 @@ export class CanvasRenderer {
     state.pattern.tracks.forEach((track, rowIndex) => {
       const y = gridOffsetY + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
       
+      // Mute Button (LED look)
+      const muteX = 20;
+      const muteY = y + 10;
+      const muteSize = 12;
+      this.drawBevelRect(muteX, muteY, muteSize, muteSize, track.muted);
+      this.ctx.fillStyle = track.muted ? '#660000' : '#00FF00'; // Rouge si mute, vert si actif
+      this.ctx.fillRect(muteX + 2, muteY + 2, muteSize - 4, muteSize - 4);
+
+      // Volume Knob
+      this.drawKnob(60, y + 15, 12, track.volume, 0, 1, '');
+
       // Track Label
       this.ctx.fillStyle = this.theme.text;
-      this.ctx.font = 'bold 12px "Courier New", monospace';
+      this.ctx.font = 'bold 11px "Courier New", monospace';
       this.ctx.textAlign = 'right';
+      const labelColor = track.muted ? '#666666' : this.theme.text;
+      this.ctx.fillStyle = labelColor;
       this.ctx.fillText(track.name.toUpperCase(), GRID_CONFIG.labelWidth - 10, y + 20);
 
       // Steps
