@@ -11,20 +11,27 @@
         initial-value: 0deg;
         inherits: false;
       }
+      @property --bg-color {
+        syntax: '<color>';
+        initial-value: #05050a;
+        inherits: false;
+      }
       body {
         margin: 0;
         padding: 0;
         background: repeating-linear-gradient(
           var(--angle),
           #000000,
-          #000000 25px,
-          #000033 50px,
-          #000000 75px,
+          #000000 20px,
+          var(--bg-color) 50px,
+          #000000 80px,
           #000000 100px
         );
         background-size: 200% 200%;
         background-position: center;
-        animation: rotateBackground 8s ease-in-out infinite alternate;
+        animation: 
+          rotateBackground 12s ease-in-out infinite alternate,
+          colorPulse 15s ease-in-out infinite alternate;
         display: flex;
         justify-content: center;
         align-items: center;
@@ -33,14 +40,12 @@
         image-rendering: pixelated;
       }
       @keyframes rotateBackground {
-        from { 
-          --angle: -10deg;
-          filter: hue-rotate(0deg);
-        }
-        to { 
-          --angle: 10deg;
-          filter: hue-rotate(20deg);
-        }
+        from { --angle: -5deg; }
+        to { --angle: 5deg; }
+      }
+      @keyframes colorPulse {
+        from { --bg-color: #05050f; }
+        to { --bg-color: #111111; }
       }
       canvas {
         box-shadow: 0 0 20px rgba(0,0,0,0.5);
