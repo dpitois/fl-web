@@ -33,6 +33,18 @@ export interface SequencerState {
   pattern: Pattern;
 }
 
+export interface ProjectData {
+  version: string;
+  bpm: number;
+  genreName: string;
+  tracks: {
+    id: string;
+    steps: Step[];
+    volume: number;
+    muted: boolean;
+  }[];
+}
+
 export interface Instrument {
   trigger(time: number, volume: number): void;
 }

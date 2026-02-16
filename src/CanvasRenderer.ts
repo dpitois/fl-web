@@ -192,6 +192,28 @@ export class CanvasRenderer {
     // Ajoutons une propriété optionnelle au SequencerState pour le nom du preset.
     this.ctx.fillText((state as any).genreName || 'NONE', genreX + genreWidth / 2, 42);
 
+    // Save/Export/Import Buttons
+    const fileX = 450;
+    const btnW = 50;
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.font = 'bold 11px Arial';
+    this.ctx.textAlign = 'center';
+    
+    // Save (Local)
+    this.drawBevelRect(fileX, 15, btnW, 40);
+    this.ctx.fillStyle = this.theme.text; // Reset après drawBevelRect
+    this.ctx.fillText('SAVE', fileX + btnW / 2, 40);
+    
+    // Export (File)
+    this.drawBevelRect(fileX + 60, 15, btnW, 40);
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.fillText('EXP', fileX + 60 + btnW / 2, 40);
+    
+    // Import (File)
+    this.drawBevelRect(fileX + 120, 15, btnW, 40);
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.fillText('IMP', fileX + 120 + btnW / 2, 40);
+
     // Draw Tracks
     const gridOffsetY = GRID_CONFIG.gridOffsetY;
 

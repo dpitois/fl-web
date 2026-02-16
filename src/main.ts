@@ -2,10 +2,10 @@ import { AudioEngine } from './AudioEngine';
 import { CanvasRenderer } from './CanvasRenderer';
 import { WIN95_THEME, THEMES, GRID_CONFIG, INITIAL_BPM, UI_SCALE } from '@constants';
 import { PRESETS } from './presets';
-import type { SequencerState, Pattern } from '@types';
+import type { SequencerState, ProjectData } from '@types';
 
 // 1. État Initial
-const initialPattern: Pattern = {
+const initialPattern = {
   tracks: [
     { id: 'kick', name: 'Kick', steps: Array(16).fill(false), volume: 0.8, muted: false },
     { id: 'snare', name: 'Snare', steps: Array(16).fill(false), volume: 0.6, muted: false },
@@ -31,6 +31,76 @@ const state: SequencerState & { genreName?: string } = {
   pattern: initialPattern,
   genreName: 'CUSTOM',
 };
+
+// --- FONCTIONS DE PERSISTANCE ---
+
+const getProjectData = (): ProjectData => ({
+  version: '1.0',
+  bpm: state.bpm,
+  genreName: state.genreName || 'CUSTOM',
+  tracks: state.pattern.tracks.map(t => ({
+    id: t.id,
+    steps: [...t.steps],
+    volume: t.volume,
+    muted: t.muted
+  }))
+});
+
+const loadProjectData = (data: ProjectData) => {
+  state.bpm = data.bpm;
+  state.genreName = data.genreName;
+  data.tracks.forEach((tData, i) => {
+    if (state.pattern.tracks[i]) {
+      state.pattern.tracks[i].steps = [...tData.steps];
+      state.pattern.tracks[i].volume = tData.volume;
+      state.pattern.tracks[i].muted = tData.muted;
+    }
+  });
+};
+
+const saveLocal = () => {
+  localStorage.setItem('fl_90s_save', JSON.stringify(getProjectData()));
+};
+
+const exportFile = () => {
+  const data = JSON.stringify(getProjectData(), null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `fl-90s-${Date.now()}.json`;
+  a.click();
+};
+
+const triggerImport = () => {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = (e: any) => {
+    const file = e.target.files[0];
+    const reader = new FileReader();
+    reader.onload = (re) => {
+      try {
+        const data = JSON.parse(re.target?.result as string);
+        loadProjectData(data);
+      } catch (err) {
+        alert('Format de fichier invalide');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+};
+
+// Chargement auto au démarrage
+const saved = localStorage.getItem('fl_90s_save');
+if (saved) {
+  try {
+    const data = JSON.parse(saved);
+    // On attend un peu que tout soit prêt pour charger
+    setTimeout(() => loadProjectData(data), 100);
+  } catch(e) {}
+}
 
 // 2. Initialisation des moteurs
 const canvas = document.getElementById('app-canvas') as HTMLCanvasElement;
@@ -72,7 +142,15 @@ canvas.addEventListener('mousedown', (e) => {
         state.pattern.tracks[trackIndex].steps = [...steps];
       }
     });
+    saveLocal();
     return;
+  }
+
+  // 3g. Boutons Fichiers (SAVE: 450, EXP: 510, IMP: 570, width 50)
+  if (y >= 15 && y <= 55) {
+    if (x >= 450 && x <= 500) { saveLocal(); return; }
+    if (x >= 510 && x <= 560) { exportFile(); return; }
+    if (x >= 570 && x <= 620) { triggerImport(); return; }
   }
 
   // 3e. Clic sur la barre de transport (Playhead LEDs)
@@ -95,6 +173,7 @@ canvas.addEventListener('mousedown', (e) => {
     // Check Mute Button (20, rowY + 10, 12x12)
     if (x >= 20 && x <= 32 && y >= rowY + 10 && y <= rowY + 22) {
       track.muted = !track.muted;
+      saveLocal();
       return;
     }
   });
@@ -110,6 +189,7 @@ canvas.addEventListener('mousedown', (e) => {
         if (x >= colX && x <= colX + GRID_CONFIG.buttonWidth) {
           // Toggle du step
           state.pattern.tracks[rowIndex].steps[colIndex] = !state.pattern.tracks[rowIndex].steps[colIndex];
+          saveLocal();
         }
       });
     }
@@ -136,6 +216,7 @@ canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const delta = e.deltaY > 0 ? -1 : 1;
     state.bpm = Math.max(40, Math.min(250, state.bpm + delta));
+    saveLocal();
     return;
   }
 
@@ -151,6 +232,7 @@ canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       const kdelta = e.deltaY > 0 ? -0.05 : 0.05;
       track.volume = Math.max(0, Math.min(1, track.volume + kdelta));
+      saveLocal();
     }
   });
 }, { passive: false });
