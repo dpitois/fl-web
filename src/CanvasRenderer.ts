@@ -61,15 +61,16 @@ export class CanvasRenderer {
     this.ctx.stroke();
   }
 
-  private drawStepButton(x: number, y: number, active: boolean, playing: boolean) {
+  private drawStepButton(x: number, y: number, step: any, playing: boolean) {
     const w = GRID_CONFIG.buttonWidth;
     const h = GRID_CONFIG.buttonHeight;
+    const active = step.active;
 
     // Background based on state
     this.ctx.fillStyle = active ? this.theme.stepActive : this.theme.stepInactive;
     this.ctx.fillRect(x, y, w, h);
 
-    // Bevel (enfoncé si playing ou si actif pour un effet "LED")
+    // Bevel
     const light = active ? '#FF9966' : this.theme.stepBevelLight;
     const dark = active ? '#993300' : this.theme.stepBevelDark;
 
@@ -91,6 +92,14 @@ export class CanvasRenderer {
     this.ctx.lineTo(x + w, y);
     this.ctx.stroke();
     
+    // Pitch indicator
+    if (active && step.pitch !== 0) {
+        this.ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        this.ctx.font = 'bold 9px Arial';
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText((step.pitch > 0 ? '+' : '') + step.pitch, x + w/2, y + h/2 + 4);
+    }
+
     // Si playing, on ajoute une surbrillance (Playhead)
     if (playing) {
       this.ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';

@@ -9,6 +9,8 @@ export interface GenrePreset {
   distortions?: number[]; // [trackIndex]
 }
 
+const s = (active: boolean, pitch: number = 0): Step => ({ active, pitch });
+
 export const PRESETS: GenrePreset[] = [
   {
     name: 'TECHNO',
@@ -17,10 +19,10 @@ export const PRESETS: GenrePreset[] = [
     cutoffs: [1.0, 1.0, 0.8, 0.4],
     distortions: [0.1, 0, 0, 0.2],
     pattern: [
-      [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false],
-      [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false],
-      [false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false],
-      [true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true],
+      [s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false)],
+      [s(true), s(true, -2), s(false), s(true, 2), s(true), s(true), s(false), s(true), s(true), s(true), s(false), s(true), s(true), s(true), s(false), s(true)],
     ]
   },
   {
@@ -30,10 +32,10 @@ export const PRESETS: GenrePreset[] = [
     cutoffs: [1.0, 1.0, 1.0, 0.6],
     distortions: [0, 0, 0, 0],
     pattern: [
-      [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false],
-      [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false],
-      [false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false],
-      [false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false],
+      [s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false)],
+      [s(false), s(false), s(true, -5), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true, -7), s(false), s(false), s(false), s(false), s(false)],
     ]
   },
   {
@@ -43,10 +45,10 @@ export const PRESETS: GenrePreset[] = [
     cutoffs: [0.9, 1.0, 0.7, 0.5],
     distortions: [0.2, 0, 0, 0.1],
     pattern: [
-      [true, false, false, false, false, false, false, true, false, true, false, false, false, false, false, false],
-      [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false],
-      [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
-      [true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false],
+      [s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false)],
+      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true)],
+      [s(true, -12), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true, -10), s(false), s(false), s(false), s(false), s(false), s(false), s(false)],
     ]
   },
   {
@@ -56,10 +58,10 @@ export const PRESETS: GenrePreset[] = [
     cutoffs: [1.0, 1.0, 1.0, 0.8],
     distortions: [0.1, 0.1, 0, 0.3],
     pattern: [
-      [true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false],
-      [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false],
-      [true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false],
-      [true, false, false, true, false, false, true, false, true, false, false, true, false, false, true, false],
+      [s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false)],
+      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(true), s(false), s(true), s(false), s(true), s(false), s(true), s(false), s(true), s(false), s(true), s(false), s(true), s(false), s(true), s(false)],
+      [s(true, -12), s(false), s(false), s(true, -12), s(false), s(false), s(true, -12), s(false), s(true, -12), s(false), s(false), s(true, -12), s(false), s(false), s(true, -12), s(false)],
     ]
   },
   {
@@ -69,10 +71,10 @@ export const PRESETS: GenrePreset[] = [
     cutoffs: [1.0, 1.0, 1.0, 1.0],
     distortions: [0.8, 0.2, 0, 0.9],
     pattern: [
-      [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false],
-      [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false],
-      [false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false],
-      [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+      [s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false)],
+      [s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true)],
     ]
   },
   {
@@ -82,10 +84,10 @@ export const PRESETS: GenrePreset[] = [
     cutoffs: [1.0, 1.0, 0.9, 0.7],
     distortions: [0.6, 0.1, 0, 0.7],
     pattern: [
-      [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false],
-      [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false],
-      [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
-      [false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false],
+      [s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true)],
+      [s(false), s(true, -2), s(true, -2), s(false), s(false), s(true, -2), s(true, -2), s(false), s(false), s(true, -2), s(true, -2), s(false), s(false), s(true, -2), s(true, -2), s(false)],
     ]
   },
   {
@@ -95,10 +97,10 @@ export const PRESETS: GenrePreset[] = [
     cutoffs: [1.0, 1.0, 1.0, 0.5],
     distortions: [0.4, 0.1, 0, 0.6],
     pattern: [
-      [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false],
-      [false, false, false, false, true, false, false, true, false, false, false, false, true, false, false, true],
-      [false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false],
-      [false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true],
+      [s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(true)],
+      [s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false)],
+      [s(false), s(true), s(true), s(true), s(false), s(true), s(true), s(true), s(false), s(true), s(true), s(true), s(false), s(true), s(true), s(true)],
     ]
   }
 ];

@@ -10,11 +10,13 @@ export class KickSynth implements Instrument {
     this.outBus.connect(destination);
   }
 
-  trigger(time: number, volume: number = 1) {
+  trigger(time: number, volume: number = 1, pitch: number = 0) {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
 
-    osc.frequency.setValueAtTime(150, time);
+    // Base frequency shifted by semitones
+    const freq = 150 * Math.pow(2, pitch / 12);
+    osc.frequency.setValueAtTime(freq, time);
     osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.5);
 
     gain.gain.setValueAtTime(volume, time);

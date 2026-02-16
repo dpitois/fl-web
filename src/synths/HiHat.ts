@@ -29,7 +29,7 @@ export class HiHatSynth implements Instrument {
     return buffer;
   }
 
-  trigger(time: number, volume: number = 1) {
+  trigger(time: number, volume: number = 1, pitch: number = 0) {
     const noise = this.ctx.createBufferSource();
     noise.buffer = this.noiseBuffer;
 
@@ -37,6 +37,9 @@ export class HiHatSynth implements Instrument {
     gain.gain.setValueAtTime(0, time);
     gain.gain.linearRampToValueAtTime(volume * 0.3, time + 0.002);
     gain.gain.exponentialRampToValueAtTime(0.01, time + 0.05);
+
+    // Shift filter freq based on pitch
+    this.filter.frequency.setValueAtTime(7000 * Math.pow(2, pitch / 12), time);
 
     noise.connect(gain);
     gain.connect(this.filter);

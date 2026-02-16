@@ -12,7 +12,10 @@ export interface Theme {
   text: string;
 }
 
-export type Step = boolean;
+export interface Step {
+  active: boolean;
+  pitch: number; // Semitones relative to base frequency (0 = default)
+}
 
 export interface Track {
   id: string;
@@ -45,9 +48,11 @@ export interface ProjectData {
     steps: Step[];
     volume: number;
     muted: boolean;
+    cutoff: number;
+    distortionAmount: number;
   }[];
 }
 
 export interface Instrument {
-  trigger(time: number, volume: number): void;
+  trigger(time: number, volume: number, pitch: number): void;
 }

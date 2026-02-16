@@ -67,7 +67,7 @@ export class AudioEngine {
       
       // Warm-up : on joue un silence sur tous les instruments pour "réveiller" le graphe
       const now = this.ctx.currentTime;
-      this.instruments.forEach(inst => inst.trigger(now, 0));
+      this.instruments.forEach(inst => inst.trigger(now, 0, 0));
     }
     this.state.isPlaying = true;
     this.nextNoteTime = this.ctx.currentTime;
@@ -94,7 +94,8 @@ export class AudioEngine {
     this.masterGain.gain.setTargetAtTime(this.state.masterVolume, time, 0.02);
 
     this.state.pattern.tracks.forEach((track, index) => {
-      if (track.steps[step] && this.instruments[index] && !track.muted) {
+      const stepData = track.steps[step];
+      if (stepData.active && this.instruments[index] && !track.muted) {
         // Correction : 0 ?? 1 pour éviter que 0 soit ignoré
         const cutoffValue = track.cutoff ?? 1;
         // 20Hz * 1000^x -> 20Hz à 20000Hz
@@ -104,10 +105,10 @@ export class AudioEngine {
         this.trackFilters[index].Q.setTargetAtTime(8, time, 0.02);
 
         // Mise à jour de la distorsion
-        const distAmount = (track as any).distortionAmount ?? 0;
+        const distAmount = track.distortionAmount ?? 0;
         this.trackDistortions[index].curve = this.makeDistortionCurve(distAmount);
 
-        this.instruments[index].trigger(time, track.volume);
+        this.instruments[index].trigger(time, track.volume, stepData.pitch);
       }
     });
   }

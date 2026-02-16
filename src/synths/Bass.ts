@@ -10,13 +10,14 @@ export class BassSynth implements Instrument {
     this.outBus.connect(destination);
   }
 
-  trigger(time: number, volume: number = 1) {
+  trigger(time: number, volume: number = 1, pitch: number = 0) {
     const osc = this.ctx.createOscillator();
     const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
 
     osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(55, time); // A1
+    const freq = 55 * Math.pow(2, pitch / 12);
+    osc.frequency.setValueAtTime(freq, time); // Base A1 + pitch
 
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(200, time);
