@@ -12,22 +12,26 @@ export interface Theme {
   text: string;
 }
 
+export type InstrumentType = 'kick' | 'snare' | 'hihat' | 'bass';
+
 export interface Step {
   active: boolean;
-  pitch: number; // Semitones relative to base frequency (0 = default)
+  pitch: number;
 }
 
 export interface Track {
   id: string;
   name: string;
+  type: InstrumentType;
   steps: Step[];
   volume: number;
   muted: boolean;
-  cutoff: number;      // 0 to 1
-  distortionAmount: number; // 0 to 1
+  cutoff: number;
+  distortionAmount: number;
 }
 
 export interface Pattern {
+  name: string;
   tracks: Track[];
 }
 
@@ -35,22 +39,18 @@ export interface SequencerState {
   bpm: number;
   isPlaying: boolean;
   currentStep: number;
-  pattern: Pattern;
-  masterVolume: number; // 0 to 1
+  currentPatternIndex: number;
+  patterns: Pattern[];
+  masterVolume: number; 
 }
 
 export interface ProjectData {
   version: string;
   bpm: number;
   genreName: string;
-  tracks: {
-    id: string;
-    steps: Step[];
-    volume: number;
-    muted: boolean;
-    cutoff: number;
-    distortionAmount: number;
-  }[];
+  currentPatternIndex: number;
+  patterns: Pattern[];
+  masterVolume: number;
 }
 
 export interface Instrument {

@@ -11,42 +11,56 @@ export class AudioEngine {
   private timerID?: number;
   private state: SequencerState;
 
-  private instruments: Instrument[] = [];
-  private trackFilters: BiquadFilterNode[] = [];
-  private trackDistortions: WaveShaperNode[] = [];
+  private trackChains: {
+    instrument: Instrument;
+    filter: BiquadFilterNode;
+    distortion: WaveShaperNode;
+  }[] = [];
+  
   private masterGain: GainNode;
 
   constructor(state: SequencerState) {
     this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
     this.state = state;
 
-    // 1. Master Gain
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = this.state.masterVolume;
     this.masterGain.connect(this.ctx.destination);
 
-    // 2. Initialisation des effets par piste
-    this.state.pattern.tracks.forEach(() => {
+    this.rebuildAudioGraph();
+  }
+
+  public rebuildAudioGraph() {
+    this.trackChains.forEach(chain => {
+        chain.filter.disconnect();
+        chain.distortion.disconnect();
+    });
+    this.trackChains = [];
+
+    // On utilise les pistes du premier pattern comme structure de référence
+    const tracks = this.state.patterns[0].tracks;
+
+    tracks.forEach((track) => {
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.value = 20000;
       filter.Q.value = 8;
       filter.connect(this.masterGain);
-      this.trackFilters.push(filter);
 
       const distortion = this.ctx.createWaveShaper();
       distortion.oversample = '4x';
-      distortion.connect(filter); // Distortion -> Filter
-      this.trackDistortions.push(distortion);
-    });
+      distortion.connect(filter);
 
-    // 3. Création des instruments connectés à leurs distorsions respectives
-    this.instruments = [
-      new KickSynth(this.ctx, this.trackDistortions[0]),
-      new SnareSynth(this.ctx, this.trackDistortions[1]),
-      new HiHatSynth(this.ctx, this.trackDistortions[2]),
-      new BassSynth(this.ctx, this.trackDistortions[3]),
-    ];
+      let instrument: Instrument;
+      switch (track.type) {
+        case 'snare': instrument = new SnareSynth(this.ctx, distortion); break;
+        case 'hihat': instrument = new HiHatSynth(this.ctx, distortion); break;
+        case 'bass':  instrument = new BassSynth(this.ctx, distortion); break;
+        default:      instrument = new KickSynth(this.ctx, distortion); break;
+      }
+
+      this.trackChains.push({ instrument, filter, distortion });
+    });
   }
 
   private makeDistortionCurve(amount: number) {
@@ -64,10 +78,8 @@ export class AudioEngine {
   public async start() {
     if (this.ctx.state === 'suspended') {
       await this.ctx.resume();
-      
-      // Warm-up : on joue un silence sur tous les instruments pour "réveiller" le graphe
       const now = this.ctx.currentTime;
-      this.instruments.forEach(inst => inst.trigger(now, 0, 0));
+      this.trackChains.forEach(chain => chain.instrument.trigger(now, 0, 0));
     }
     this.state.isPlaying = true;
     this.nextNoteTime = this.ctx.currentTime;
@@ -83,32 +95,30 @@ export class AudioEngine {
 
   private nextNote() {
     const secondsPerBeat = 60.0 / this.state.bpm;
-    const secondsPerStep = secondsPerBeat / 4; // 16th notes
+    const secondsPerStep = secondsPerBeat / 4;
     this.nextNoteTime += secondsPerStep;
-
     this.state.currentStep = (this.state.currentStep + 1) % 16;
   }
 
   private scheduleNote(step: number, time: number) {
-    // Update master volume
     this.masterGain.gain.setTargetAtTime(this.state.masterVolume, time, 0.02);
 
-    this.state.pattern.tracks.forEach((track, index) => {
+    const currentPattern = this.state.patterns[this.state.currentPatternIndex];
+    
+    currentPattern.tracks.forEach((track, index) => {
+      const chain = this.trackChains[index];
+      if (!chain) return;
+
       const stepData = track.steps[step];
-      if (stepData.active && this.instruments[index] && !track.muted) {
-        // Correction : 0 ?? 1 pour éviter que 0 soit ignoré
+      if (stepData.active && !track.muted) {
         const cutoffValue = track.cutoff ?? 1;
-        // 20Hz * 1000^x -> 20Hz à 20000Hz
         const freq = 20 * Math.pow(1000, cutoffValue);
-        
-        this.trackFilters[index].frequency.setTargetAtTime(freq, time, 0.02);
-        this.trackFilters[index].Q.setTargetAtTime(8, time, 0.02);
+        chain.filter.frequency.setTargetAtTime(freq, time, 0.02);
+        chain.filter.Q.setTargetAtTime(8, time, 0.02);
 
-        // Mise à jour de la distorsion
-        const distAmount = track.distortionAmount ?? 0;
-        this.trackDistortions[index].curve = this.makeDistortionCurve(distAmount);
+        chain.distortion.curve = this.makeDistortionCurve(track.distortionAmount ?? 0);
 
-        this.instruments[index].trigger(time, track.volume, stepData.pitch);
+        chain.instrument.trigger(time, track.volume, stepData.pitch);
       }
     });
   }
