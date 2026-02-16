@@ -46,5 +46,35 @@ export const PRESETS: GenrePreset[] = [
       [true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false], // HiHat
       [true, false, false, true, false, false, true, false, true, false, false, true, false, false, true, false], // Bass
     ]
+  },
+  {
+    name: 'GABBER',
+    bpm: 175,
+    pattern: [
+      [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false],
+      [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false],
+      [false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false],
+      [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    ]
+  },
+  {
+    name: 'FRENCHCORE',
+    bpm: 200,
+    pattern: [
+      [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false],
+      [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false],
+      [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+      [false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false],
+    ]
+  },
+  {
+    name: 'HARDTEK',
+    bpm: 185,
+    pattern: [
+      [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false],
+      [false, false, false, false, true, false, false, true, false, false, false, false, true, false, false, true],
+      [false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false],
+      [false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true],
+    ]
   }
 ];
