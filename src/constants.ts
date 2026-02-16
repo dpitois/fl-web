@@ -50,10 +50,10 @@ export const GRID_CONFIG = {
   rows: 4,
   steps: 16,
   buttonWidth: 40,
-  buttonHeight: 34, // Augmenté de 30 à 34
+  buttonHeight: 34,
   gutter: 4,
-  labelWidth: 160,  // Augmenté de 140 à 160
-  gridOffsetY: 110, // Un peu plus bas pour la barre d'outils
+  labelWidth: 190,  // Augmenté de 160 à 190
+  gridOffsetY: 110,
 };
 
 export const INITIAL_BPM = 125;

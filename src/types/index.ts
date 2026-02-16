@@ -21,7 +21,7 @@ export interface Track {
   volume: number;
   muted: boolean;
   cutoff: number;      // 0 to 1
-  distortion: boolean;
+  distortionAmount: number; // 0 to 1
 }
 
 export interface Pattern {

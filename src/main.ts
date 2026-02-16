@@ -7,10 +7,10 @@ import type { SequencerState, ProjectData } from '@types';
 // 1. État Initial
 const initialPattern = {
   tracks: [
-    { id: 'kick', name: 'Kick', steps: Array(16).fill(false), volume: 0.8, muted: false, cutoff: 1, distortion: false },
-    { id: 'snare', name: 'Snare', steps: Array(16).fill(false), volume: 0.6, muted: false, cutoff: 1, distortion: false },
-    { id: 'hihat', name: 'HiHat', steps: Array(16).fill(false), volume: 0.4, muted: false, cutoff: 1, distortion: false },
-    { id: 'bass', name: 'Bass', steps: Array(16).fill(false), volume: 0.7, muted: false, cutoff: 1, distortion: false },
+    { id: 'kick', name: 'Kick', steps: Array(16).fill(false), volume: 0.8, muted: false, cutoff: 1, distortionAmount: 0 },
+    { id: 'snare', name: 'Snare', steps: Array(16).fill(false), volume: 0.6, muted: false, cutoff: 1, distortionAmount: 0 },
+    { id: 'hihat', name: 'HiHat', steps: Array(16).fill(false), volume: 0.4, muted: false, cutoff: 1, distortionAmount: 0 },
+    { id: 'bass', name: 'Bass', steps: Array(16).fill(false), volume: 0.7, muted: false, cutoff: 1, distortionAmount: 0 },
   ]
 };
 
@@ -43,7 +43,9 @@ const getProjectData = (): ProjectData => ({
     id: t.id,
     steps: [...t.steps],
     volume: t.volume,
-    muted: t.muted
+    muted: t.muted,
+    cutoff: t.cutoff,
+    distortionAmount: t.distortionAmount
   }))
 });
 
@@ -55,8 +57,8 @@ const loadProjectData = (data: ProjectData) => {
       state.pattern.tracks[i].steps = [...tData.steps];
       state.pattern.tracks[i].volume = tData.volume;
       state.pattern.tracks[i].muted = tData.muted;
-      // Support des anciennes sauvegardes sans cutoff
       state.pattern.tracks[i].cutoff = (tData as any).cutoff ?? 1;
+      state.pattern.tracks[i].distortionAmount = (tData as any).distortionAmount ?? 0;
     }
   });
 };
@@ -162,9 +164,13 @@ canvas.addEventListener('mousedown', (e) => {
       state.bpm = preset.bpm;
       state.genreName = preset.name;
       preset.pattern.forEach((steps, trackIndex) => {
-        if (state.pattern.tracks[trackIndex]) state.pattern.tracks[trackIndex].steps = [...steps];
-        if (preset.volumes) state.pattern.tracks[trackIndex].volume = preset.volumes[trackIndex];
-        if (preset.cutoffs) state.pattern.tracks[trackIndex].cutoff = preset.cutoffs[trackIndex];
+        const track = state.pattern.tracks[trackIndex];
+        if (track) {
+          track.steps = [...steps];
+          if (preset.volumes) track.volume = preset.volumes[trackIndex];
+          if (preset.cutoffs) track.cutoff = preset.cutoffs[trackIndex];
+          if (preset.distortions) track.distortionAmount = preset.distortions[trackIndex];
+        }
       });
       saveLocal();
       return;
@@ -287,6 +293,17 @@ canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       const fdelta = e.deltaY > 0 ? -0.05 : 0.05;
       track.cutoff = Math.max(0, Math.min(1, track.cutoff + fdelta));
+      saveLocal();
+    }
+
+    // Distortion Knob (x: 130)
+    const ddx = x - 130;
+    const ddy = y - knobCenterY;
+    const ddist = Math.sqrt(ddx * ddx + ddy * ddy);
+    if (ddist <= 15) {
+      e.preventDefault();
+      const ddelta = e.deltaY > 0 ? -0.05 : 0.05;
+      track.distortionAmount = Math.max(0, Math.min(1, track.distortionAmount + ddelta));
       saveLocal();
     }
   });

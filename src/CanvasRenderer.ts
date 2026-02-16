@@ -242,6 +242,15 @@ export class CanvasRenderer {
 
     // Draw Playhead Indicators
     const playheadY = gridOffsetY - 20;
+    
+    // Labels for Track Knobs
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.font = 'bold 8px Arial';
+    this.ctx.textAlign = 'center';
+    this.ctx.fillText('VOL', 60, playheadY + 8);
+    this.ctx.fillText('CUT', 95, playheadY + 8);
+    this.ctx.fillText('DST', 130, playheadY + 8);
+
     state.pattern.tracks[0].steps.forEach((_, colIndex) => {
       const x = GRID_CONFIG.labelWidth + colIndex * (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter) + (GRID_CONFIG.buttonWidth / 2) - 4;
       const isActive = state.currentStep === colIndex;
@@ -271,11 +280,14 @@ export class CanvasRenderer {
       this.ctx.fillStyle = track.muted ? '#660000' : '#00FF00';
       this.ctx.fillRect(muteX + 2, muteY + 2, muteSize - 4, muteSize - 4);
 
-      // Volume Knob (x: 60, y: y + 17 pour centrage)
+      // Volume Knob (x: 60)
       this.drawKnob(60, y + 17, 12, track.volume, 0, 1, '');
 
       // Cutoff Knob (x: 95)
       this.drawKnob(95, y + 17, 12, track.cutoff, 0, 1, '');
+
+      // Distortion Knob (x: 130)
+      this.drawKnob(130, y + 17, 12, track.distortionAmount, 0, 1, '');
 
       // Track Label
       this.ctx.font = 'bold 11px "Courier New", monospace';
