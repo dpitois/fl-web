@@ -7,7 +7,7 @@ export class KickSynth implements Instrument {
     this.ctx = ctx;
   }
 
-  trigger(time: number, volume: number = 1) {
+  trigger(time: number, volume: number = 1, destination: AudioNode) {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
 
@@ -18,7 +18,7 @@ export class KickSynth implements Instrument {
     gain.gain.exponentialRampToValueAtTime(0.01, time + 0.5);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(destination);
 
     osc.start(time);
     osc.stop(time + 0.5);

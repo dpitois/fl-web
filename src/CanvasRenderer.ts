@@ -152,45 +152,42 @@ export class CanvasRenderer {
     this.drawBevelRect(5, 5, logicalWidth - 10, logicalHeight - 10);
 
     // Toolbar Area (top)
-    this.drawBevelRect(15, 15, 100, 40, state.isPlaying); // Play Button
+    this.drawBevelRect(15, 15, 100, 45, state.isPlaying); // Play Button (h=45)
     this.ctx.fillStyle = this.theme.text;
     this.ctx.font = 'bold 14px "Courier New", monospace';
     this.ctx.textAlign = 'center';
-    this.ctx.fillText(state.isPlaying ? 'STOP' : 'PLAY', 65, 40);
+    this.ctx.fillText(state.isPlaying ? 'STOP' : 'PLAY', 65, 43);
 
     // BPM Display
-    this.drawBevelRect(125, 15, 80, 40, true); // Inset display
+    this.drawBevelRect(125, 15, 80, 45, true); 
     this.ctx.fillStyle = '#FF0000';
     this.ctx.font = 'bold 20px "Courier New", monospace';
     this.ctx.textAlign = 'center';
-    this.ctx.fillText(`${state.bpm}`, 165, 42);
+    this.ctx.fillText(`${state.bpm}`, 165, 45);
 
     // BPM Knob
-    this.drawKnob(235, 30, 15, state.bpm, 40, 250, 'TEMPO');
+    this.drawKnob(235, 32, 14, state.bpm, 40, 250, 'TEMPO');
 
     // Skin Selector
     const skinX = 270;
     const skinWidth = 80;
-    this.drawBevelRect(skinX, 15, skinWidth, 40);
+    this.drawBevelRect(skinX, 15, skinWidth, 45);
     this.ctx.fillStyle = this.theme.text;
     this.ctx.font = 'bold 9px "Courier New", monospace';
     this.ctx.textAlign = 'center';
-    this.ctx.fillText('SKIN', skinX + skinWidth / 2, 26);
+    this.ctx.fillText('SKIN', skinX + skinWidth / 2, 28);
     this.ctx.font = 'bold 11px Arial';
-    this.ctx.fillText(this.theme.name, skinX + skinWidth / 2, 42);
+    this.ctx.fillText(this.theme.name, skinX + skinWidth / 2, 45);
 
     // Genre Selector
     const genreX = 360;
     const genreWidth = 80;
-    this.drawBevelRect(genreX, 15, genreWidth, 40);
+    this.drawBevelRect(genreX, 15, genreWidth, 45);
     this.ctx.fillStyle = this.theme.text;
     this.ctx.font = 'bold 9px "Courier New", monospace';
-    this.ctx.fillText('GENRE', genreX + genreWidth / 2, 26);
+    this.ctx.fillText('GENRE', genreX + genreWidth / 2, 28);
     this.ctx.font = 'bold 11px Arial';
-    // Le nom du genre sera passé via l'état ou géré autrement, 
-    // pour l'instant on va l'afficher statiquement ou via un paramètre additionnel.
-    // Ajoutons une propriété optionnelle au SequencerState pour le nom du preset.
-    this.ctx.fillText((state as any).genreName || 'NONE', genreX + genreWidth / 2, 42);
+    this.ctx.fillText((state as any).genreName || 'NONE', genreX + genreWidth / 2, 45);
 
     // Save/Export/Import Buttons
     const fileX = 450;
@@ -200,39 +197,36 @@ export class CanvasRenderer {
     this.ctx.textAlign = 'center';
     
     // Save (Local)
-    this.drawBevelRect(fileX, 15, btnW, 40);
-    this.ctx.fillStyle = this.theme.text; // Reset après drawBevelRect
-    this.ctx.fillText('SAVE', fileX + btnW / 2, 40);
+    this.drawBevelRect(fileX, 15, btnW, 45);
+    this.ctx.fillStyle = this.theme.text; 
+    this.ctx.fillText('SAVE', fileX + btnW / 2, 43);
     
     // Export (File)
-    this.drawBevelRect(fileX + 60, 15, btnW, 40);
+    this.drawBevelRect(fileX + 60, 15, btnW, 45);
     this.ctx.fillStyle = this.theme.text;
-    this.ctx.fillText('EXP', fileX + 60 + btnW / 2, 40);
+    this.ctx.fillText('EXP', fileX + 60 + btnW / 2, 43);
     
     // Import (File)
-    this.drawBevelRect(fileX + 120, 15, btnW, 40);
+    this.drawBevelRect(fileX + 120, 15, btnW, 45);
     this.ctx.fillStyle = this.theme.text;
-    this.ctx.fillText('IMP', fileX + 120 + btnW / 2, 40);
+    this.ctx.fillText('IMP', fileX + 120 + btnW / 2, 43);
 
     // Draw Tracks
     const gridOffsetY = GRID_CONFIG.gridOffsetY;
 
-    // Draw Playhead Indicators (The "mini track" of LEDs)
-    const playheadY = gridOffsetY - 25;
+    // Draw Playhead Indicators
+    const playheadY = gridOffsetY - 20;
     state.pattern.tracks[0].steps.forEach((_, colIndex) => {
       const x = GRID_CONFIG.labelWidth + colIndex * (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter) + (GRID_CONFIG.buttonWidth / 2) - 4;
       const isActive = state.currentStep === colIndex;
       
-      // LED Housing
       this.ctx.fillStyle = this.theme.panelBevelDark;
       this.ctx.fillRect(x - 1, playheadY - 1, 10, 10);
       
-      // LED Light
-      this.ctx.fillStyle = isActive ? '#FF0000' : '#440000'; // Rouge vif si actif, rouge sombre sinon
+      this.ctx.fillStyle = isActive ? '#FF0000' : '#440000';
       this.ctx.fillRect(x, playheadY, 8, 8);
       
       if (isActive) {
-          // Glow effect
           this.ctx.shadowBlur = 5;
           this.ctx.shadowColor = '#FF0000';
           this.ctx.fillRect(x + 2, playheadY + 2, 4, 4);
@@ -243,24 +237,26 @@ export class CanvasRenderer {
     state.pattern.tracks.forEach((track, rowIndex) => {
       const y = gridOffsetY + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
       
-      // Mute Button (LED look)
+      // Mute Button (Centré verticalement dans buttonHeight=34)
       const muteX = 20;
-      const muteY = y + 10;
+      const muteY = y + 11;
       const muteSize = 12;
       this.drawBevelRect(muteX, muteY, muteSize, muteSize, track.muted);
-      this.ctx.fillStyle = track.muted ? '#660000' : '#00FF00'; // Rouge si mute, vert si actif
+      this.ctx.fillStyle = track.muted ? '#660000' : '#00FF00';
       this.ctx.fillRect(muteX + 2, muteY + 2, muteSize - 4, muteSize - 4);
 
-      // Volume Knob
-      this.drawKnob(60, y + 15, 12, track.volume, 0, 1, '');
+      // Volume Knob (x: 60, y: y + 17 pour centrage)
+      this.drawKnob(60, y + 17, 12, track.volume, 0, 1, '');
+
+      // Cutoff Knob (x: 95)
+      this.drawKnob(95, y + 17, 12, track.cutoff, 0, 1, '');
 
       // Track Label
-      this.ctx.fillStyle = this.theme.text;
       this.ctx.font = 'bold 11px "Courier New", monospace';
       this.ctx.textAlign = 'right';
       const labelColor = track.muted ? '#666666' : this.theme.text;
       this.ctx.fillStyle = labelColor;
-      this.ctx.fillText(track.name.toUpperCase(), GRID_CONFIG.labelWidth - 10, y + 20);
+      this.ctx.fillText(track.name.toUpperCase(), GRID_CONFIG.labelWidth - 15, y + 21);
 
       // Steps
       track.steps.forEach((active, colIndex) => {

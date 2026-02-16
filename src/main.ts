@@ -7,10 +7,10 @@ import type { SequencerState, ProjectData } from '@types';
 // 1. État Initial
 const initialPattern = {
   tracks: [
-    { id: 'kick', name: 'Kick', steps: Array(16).fill(false), volume: 0.8, muted: false },
-    { id: 'snare', name: 'Snare', steps: Array(16).fill(false), volume: 0.6, muted: false },
-    { id: 'hihat', name: 'HiHat', steps: Array(16).fill(false), volume: 0.4, muted: false },
-    { id: 'bass', name: 'Bass', steps: Array(16).fill(false), volume: 0.7, muted: false },
+    { id: 'kick', name: 'Kick', steps: Array(16).fill(false), volume: 0.8, muted: false, cutoff: 1, distortion: false },
+    { id: 'snare', name: 'Snare', steps: Array(16).fill(false), volume: 0.6, muted: false, cutoff: 1, distortion: false },
+    { id: 'hihat', name: 'HiHat', steps: Array(16).fill(false), volume: 0.4, muted: false, cutoff: 1, distortion: false },
+    { id: 'bass', name: 'Bass', steps: Array(16).fill(false), volume: 0.7, muted: false, cutoff: 1, distortion: false },
   ]
 };
 
@@ -54,6 +54,8 @@ const loadProjectData = (data: ProjectData) => {
       state.pattern.tracks[i].steps = [...tData.steps];
       state.pattern.tracks[i].volume = tData.volume;
       state.pattern.tracks[i].muted = tData.muted;
+      // Support des anciennes sauvegardes sans cutoff
+      state.pattern.tracks[i].cutoff = (tData as any).cutoff ?? 1;
     }
   });
 };
@@ -115,39 +117,42 @@ canvas.addEventListener('mousedown', (e) => {
   const x = (e.clientX - rect.left) / UI_SCALE;
   const y = (e.clientY - rect.top) / UI_SCALE;
 
-  // 3a. Clic sur le bouton Play/Stop (15, 15, 100, 40)
-  if (x >= 15 && x <= 115 && y >= 15 && y <= 55) {
+  // 3a. Clic sur le bouton Play/Stop (15, 15, 100, 45)
+  if (x >= 15 && x <= 115 && y >= 15 && y <= 60) {
     state.isPlaying ? audio.stop() : audio.start();
     return;
   }
 
-  // 3d. Clic sur le bouton SKIN (270, 15, 80, 40)
-  if (x >= 270 && x <= 350 && y >= 15 && y <= 55) {
+  // 3d. Clic sur le bouton SKIN (270, 15, 80, 45)
+  if (x >= 270 && x <= 350 && y >= 15 && y <= 60) {
     currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
     renderer.setTheme(THEMES[currentThemeIndex]);
     return;
   }
 
-  // 3f. Clic sur le bouton GENRE (360, 15, 80, 40)
-  if (x >= 360 && x <= 440 && y >= 15 && y <= 55) {
+  // 3f. Clic sur le bouton GENRE (360, 15, 80, 45)
+  if (x >= 360 && x <= 440 && y >= 15 && y <= 60) {
     currentGenreIndex = (currentGenreIndex + 1) % PRESETS.length;
     const preset = PRESETS[currentGenreIndex];
     
     state.bpm = preset.bpm;
     state.genreName = preset.name;
     
-    // Application du pattern
+    // Application du pattern et des réglages
     preset.pattern.forEach((steps, trackIndex) => {
-      if (state.pattern.tracks[trackIndex]) {
-        state.pattern.tracks[trackIndex].steps = [...steps];
+      const track = state.pattern.tracks[trackIndex];
+      if (track) {
+        track.steps = [...steps];
+        if (preset.volumes) track.volume = preset.volumes[trackIndex];
+        if (preset.cutoffs) track.cutoff = preset.cutoffs[trackIndex];
       }
     });
     saveLocal();
     return;
   }
 
-  // 3g. Boutons Fichiers (SAVE: 450, EXP: 510, IMP: 570, width 50)
-  if (y >= 15 && y <= 55) {
+  // 3g. Boutons Fichiers (SAVE: 450, EXP: 510, IMP: 570, width 50, height 45)
+  if (y >= 15 && y <= 60) {
     if (x >= 450 && x <= 500) { saveLocal(); return; }
     if (x >= 510 && x <= 560) { exportFile(); return; }
     if (x >= 570 && x <= 620) { triggerImport(); return; }
@@ -155,7 +160,7 @@ canvas.addEventListener('mousedown', (e) => {
 
   // 3e. Clic sur la barre de transport (Playhead LEDs)
   const gridOffsetY = GRID_CONFIG.gridOffsetY;
-  const playheadY = gridOffsetY - 25;
+  const playheadY = gridOffsetY - 20;
   if (y >= playheadY - 5 && y <= playheadY + 15) {
     state.pattern.tracks[0].steps.forEach((_, colIndex) => {
       const colX = GRID_CONFIG.labelWidth + colIndex * (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter);
@@ -170,8 +175,8 @@ canvas.addEventListener('mousedown', (e) => {
   state.pattern.tracks.forEach((track, rowIndex) => {
     const rowY = gridOffsetY + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
     
-    // Check Mute Button (20, rowY + 10, 12x12)
-    if (x >= 20 && x <= 32 && y >= rowY + 10 && y <= rowY + 22) {
+    // Check Mute Button (20, rowY + 11, 12x12)
+    if (x >= 20 && x <= 32 && y >= rowY + 11 && y <= rowY + 23) {
       track.muted = !track.muted;
       saveLocal();
       return;
@@ -207,9 +212,9 @@ canvas.addEventListener('wheel', (e) => {
   const x = (e.clientX - rect.left) / UI_SCALE;
   const y = (e.clientY - rect.top) / UI_SCALE;
 
-  // Zone du Knob BPM (235, 30, radius 15)
+  // Zone du Knob BPM (235, 32, radius 14)
   const dx = x - 235;
-  const dy = y - 30;
+  const dy = y - 32;
   const distance = Math.sqrt(dx * dx + dy * dy);
 
   if (distance <= 20) { // Un peu plus large pour le confort
@@ -220,18 +225,32 @@ canvas.addEventListener('wheel', (e) => {
     return;
   }
 
-  // Knobs de volume des pistes (x: 60, y: rowY + 15, radius 12)
+  // Knobs de volume et filtre des pistes (x: 60/95, y: rowY + 17, radius 12)
   const gridOffsetY_wheel = GRID_CONFIG.gridOffsetY;
   state.pattern.tracks.forEach((track, rowIndex) => {
     const rowY = gridOffsetY_wheel + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
+    const knobCenterY = rowY + 17;
+    
+    // Volume Knob (60)
     const kdx = x - 60;
-    const kdy = y - (rowY + 15);
+    const kdy = y - knobCenterY;
     const kdist = Math.sqrt(kdx * kdx + kdy * kdy);
 
     if (kdist <= 15) {
       e.preventDefault();
       const kdelta = e.deltaY > 0 ? -0.05 : 0.05;
       track.volume = Math.max(0, Math.min(1, track.volume + kdelta));
+      saveLocal();
+    }
+
+    // Filter Knob (95)
+    const fdx = x - 95;
+    const fdy = y - knobCenterY;
+    const fdist = Math.sqrt(fdx * fdx + fdy * fdy);
+    if (fdist <= 15) {
+      e.preventDefault();
+      const fdelta = e.deltaY > 0 ? -0.05 : 0.05;
+      track.cutoff = Math.max(0, Math.min(1, track.cutoff + fdelta));
       saveLocal();
     }
   });

@@ -17,7 +17,7 @@ export class HiHatSynth implements Instrument {
     return buffer;
   }
 
-  trigger(time: number, volume: number = 1) {
+  trigger(time: number, volume: number = 1, destination: AudioNode) {
     const noise = this.ctx.createBufferSource();
     noise.buffer = this.createNoiseBuffer();
 
@@ -31,7 +31,7 @@ export class HiHatSynth implements Instrument {
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(destination);
 
     noise.start(time);
   }

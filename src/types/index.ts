@@ -20,6 +20,8 @@ export interface Track {
   steps: Step[];
   volume: number;
   muted: boolean;
+  cutoff: number;      // 0 to 1
+  distortion: boolean;
 }
 
 export interface Pattern {
@@ -46,5 +48,5 @@ export interface ProjectData {
 }
 
 export interface Instrument {
-  trigger(time: number, volume: number): void;
+  trigger(time: number, volume: number, destination: AudioNode): void;
 }

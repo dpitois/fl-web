@@ -12,6 +12,7 @@ export class AudioEngine {
   private state: SequencerState;
 
   private instruments: Instrument[];
+  private trackFilters: BiquadFilterNode[] = [];
 
   constructor(state: SequencerState) {
     this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
@@ -22,6 +23,16 @@ export class AudioEngine {
       new HiHatSynth(this.ctx),
       new BassSynth(this.ctx),
     ];
+
+    // Initialisation d'un filtre par piste
+    this.state.pattern.tracks.forEach(() => {
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 20000;
+      filter.Q.value = 8; // Résonance pour l'effet sweep
+      filter.connect(this.ctx.destination);
+      this.trackFilters.push(filter);
+    });
   }
 
   public async start() {
@@ -51,7 +62,15 @@ export class AudioEngine {
   private scheduleNote(step: number, time: number) {
     this.state.pattern.tracks.forEach((track, index) => {
       if (track.steps[step] && this.instruments[index] && !track.muted) {
-        this.instruments[index].trigger(time, track.volume);
+        // Correction : 0 ?? 1 pour éviter que 0 soit ignoré
+        const cutoffValue = track.cutoff ?? 1;
+        // 20Hz * 1000^x -> 20Hz à 20000Hz
+        const freq = 20 * Math.pow(1000, cutoffValue);
+        
+        this.trackFilters[index].frequency.setTargetAtTime(freq, time, 0.02);
+        this.trackFilters[index].Q.setTargetAtTime(8, time, 0.02);
+
+        this.instruments[index].trigger(time, track.volume, this.trackFilters[index]);
       }
     });
   }

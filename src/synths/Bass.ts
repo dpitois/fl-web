@@ -7,7 +7,7 @@ export class BassSynth implements Instrument {
     this.ctx = ctx;
   }
 
-  trigger(time: number, volume: number = 1) {
+  trigger(time: number, volume: number = 1, destination: AudioNode) {
     const osc = this.ctx.createOscillator();
     const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
@@ -24,7 +24,7 @@ export class BassSynth implements Instrument {
 
     osc.connect(filter);
     filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(destination);
 
     osc.start(time);
     osc.stop(time + 0.4);

@@ -17,7 +17,7 @@ export class SnareSynth implements Instrument {
     return buffer;
   }
 
-  trigger(time: number, volume: number = 1) {
+  trigger(time: number, volume: number = 1, destination: AudioNode) {
     // Noise component
     const noise = this.ctx.createBufferSource();
     noise.buffer = this.createNoiseBuffer();
@@ -31,7 +31,7 @@ export class SnareSynth implements Instrument {
 
     noise.connect(noiseFilter);
     noiseFilter.connect(noiseGain);
-    noiseGain.connect(this.ctx.destination);
+    noiseGain.connect(destination);
 
     // Tone component
     const osc = this.ctx.createOscillator();
@@ -45,7 +45,7 @@ export class SnareSynth implements Instrument {
     oscGain.gain.exponentialRampToValueAtTime(0.01, time + 0.1);
 
     osc.connect(oscGain);
-    oscGain.connect(this.ctx.destination);
+    oscGain.connect(destination);
 
     noise.start(time);
     osc.start(time);
