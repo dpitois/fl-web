@@ -3,17 +3,45 @@ import type { Theme } from '@types';
 export const UI_SCALE = 1.25;
 
 export const WIN95_THEME: Theme = {
-  bg: '#1A1A1A',          // Fond très sombre
-  panelBg: '#333333',     // Panneau gris foncé
+  bg: '#1A1A1A',
+  panelBg: '#333333',
   panelBevelLight: '#666666',
   panelBevelDark: '#000000',
-  stepActive: '#FFCC00',  // Jaune/Orange vif pour les LED
-  stepInactive: '#444444', // Steps normaux (sombre)
+  stepActive: '#FFCC00',
+  stepInactive: '#444444',
   stepBevelLight: '#555555',
   stepBevelDark: '#222222',
   playhead: 'rgba(255, 255, 255, 0.4)',
-  text: '#E0E0E0',        // Texte clair
+  text: '#E0E0E0',
 };
+
+export const MONOKAI_THEME: Theme = {
+  bg: '#272822',
+  panelBg: '#3E3D32',
+  panelBevelLight: '#75715E',
+  panelBevelDark: '#171714',
+  stepActive: '#A6E22E', // Green
+  stepInactive: '#49483E',
+  stepBevelLight: '#666447',
+  stepBevelDark: '#272822',
+  playhead: 'rgba(249, 38, 114, 0.4)', // Pink
+  text: '#F8F8F2',
+};
+
+export const NORD_THEME: Theme = {
+  bg: '#2E3440',
+  panelBg: '#3B4252',
+  panelBevelLight: '#4C566A',
+  panelBevelDark: '#242933',
+  stepActive: '#88C0D0', // Blue
+  stepInactive: '#434C5E',
+  stepBevelLight: '#4C566A',
+  stepBevelDark: '#2E3440',
+  playhead: 'rgba(143, 188, 187, 0.4)',
+  text: '#D8DEE9',
+};
+
+export const THEMES = [WIN95_THEME, MONOKAI_THEME, NORD_THEME];
 
 export const GRID_CONFIG = {
   rows: 4,

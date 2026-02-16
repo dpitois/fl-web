@@ -16,6 +16,10 @@ export class CanvasRenderer {
     this.resize();
   }
 
+  public setTheme(theme: any) {
+    this.theme = theme;
+  }
+
   public resize() {
     const logicalWidth = GRID_CONFIG.labelWidth + (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter) * GRID_CONFIG.steps + 20;
     const logicalHeight = (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * GRID_CONFIG.rows + 100;
@@ -163,6 +167,13 @@ export class CanvasRenderer {
 
     // BPM Knob
     this.drawKnob(235, 30, 15, state.bpm, 40, 250, 'TEMPO');
+
+    // Skin Button
+    this.drawBevelRect(270, 15, 60, 40);
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.font = 'bold 12px "Courier New", monospace';
+    this.ctx.textAlign = 'center';
+    this.ctx.fillText('SKIN', 300, 40);
 
     // Draw Tracks
     const gridOffsetY = 70;

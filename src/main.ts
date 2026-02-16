@@ -1,6 +1,6 @@
 import { AudioEngine } from './AudioEngine';
 import { CanvasRenderer } from './CanvasRenderer';
-import { WIN95_THEME, GRID_CONFIG, INITIAL_BPM, UI_SCALE } from '@constants';
+import { WIN95_THEME, THEMES, GRID_CONFIG, INITIAL_BPM, UI_SCALE } from '@constants';
 import type { SequencerState, Pattern } from '@types';
 
 // 1. État Initial
@@ -34,6 +34,7 @@ const state: SequencerState = {
 const canvas = document.getElementById('app-canvas') as HTMLCanvasElement;
 const renderer = new CanvasRenderer(canvas, WIN95_THEME);
 const audio = new AudioEngine(state);
+let currentThemeIndex = 0;
 
 // 3. Gestion des interactions
 canvas.addEventListener('mousedown', (e) => {
@@ -44,6 +45,13 @@ canvas.addEventListener('mousedown', (e) => {
   // 3a. Clic sur le bouton Play/Stop (15, 15, 100, 40)
   if (x >= 15 && x <= 115 && y >= 15 && y <= 55) {
     state.isPlaying ? audio.stop() : audio.start();
+    return;
+  }
+
+  // 3d. Clic sur le bouton SKIN (270, 15, 60, 40)
+  if (x >= 270 && x <= 330 && y >= 15 && y <= 55) {
+    currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
+    renderer.setTheme(THEMES[currentThemeIndex]);
     return;
   }
 
