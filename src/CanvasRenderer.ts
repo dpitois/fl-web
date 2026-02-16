@@ -1,10 +1,11 @@
 import type { Theme, SequencerState } from '@types';
-import { GRID_CONFIG, UI_SCALE } from '@constants';
+import { GRID_CONFIG } from '@constants';
 
 export class CanvasRenderer {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private theme: Theme;
+  public currentScale: number = 1;
 
   constructor(canvas: HTMLCanvasElement, theme: Theme) {
     this.canvas = canvas;
@@ -22,10 +23,23 @@ export class CanvasRenderer {
 
   public resize() {
     const logicalWidth = Math.max(850, GRID_CONFIG.labelWidth + (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter) * GRID_CONFIG.steps + 20);
-    const logicalHeight = (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * GRID_CONFIG.rows + 160; // Augmenté de 130 à 160
+    const logicalHeight = (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * GRID_CONFIG.rows + 160;
     
-    this.canvas.width = logicalWidth * UI_SCALE;
-    this.canvas.height = logicalHeight * UI_SCALE;
+    // Calcul de l'échelle dynamique pour remplir l'écran
+    const scaleX = window.innerWidth / logicalWidth;
+    const scaleY = window.innerHeight / logicalHeight;
+    let scale = Math.min(scaleX, scaleY);
+
+    // Limitation de la largeur max à 1250px sur Desktop
+    const maxWidth = 1250;
+    if (logicalWidth * scale > maxWidth) {
+      scale = maxWidth / logicalWidth;
+    }
+
+    this.currentScale = scale;
+
+    this.canvas.width = logicalWidth * this.currentScale;
+    this.canvas.height = logicalHeight * this.currentScale;
   }
 
   public clear() {
@@ -168,10 +182,10 @@ export class CanvasRenderer {
     this.clear();
 
     this.ctx.save();
-    this.ctx.scale(UI_SCALE, UI_SCALE);
+    this.ctx.scale(this.currentScale, this.currentScale);
 
-    const logicalWidth = this.canvas.width / UI_SCALE;
-    const logicalHeight = this.canvas.height / UI_SCALE;
+    const logicalWidth = this.canvas.width / this.currentScale;
+    const logicalHeight = this.canvas.height / this.currentScale;
 
     // Draw Main Panel
     this.drawBevelRect(5, 5, logicalWidth - 10, logicalHeight - 10);

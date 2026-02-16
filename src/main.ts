@@ -1,6 +1,6 @@
 import { AudioEngine } from './AudioEngine';
 import { CanvasRenderer } from './CanvasRenderer';
-import { WIN95_THEME, THEMES, GRID_CONFIG, INITIAL_BPM, UI_SCALE } from '@constants';
+import { WIN95_THEME, THEMES, GRID_CONFIG, INITIAL_BPM } from '@constants';
 import { PRESETS } from './presets';
 import type { SequencerState, ProjectData, Step } from '@types';
 
@@ -115,15 +115,20 @@ if (saved) {
 const canvas = document.getElementById('app-canvas') as HTMLCanvasElement;
 const renderer = new CanvasRenderer(canvas, WIN95_THEME);
 const audio = new AudioEngine(state);
+
+window.addEventListener('resize', () => {
+  renderer.resize();
+});
+
 let currentThemeIndex = 0;
 let currentGenreIndex = -1;
 
 // 3. Gestion des interactions
 canvas.addEventListener('mousedown', (e) => {
   const rect = canvas.getBoundingClientRect();
-  const x = (e.clientX - rect.left) / UI_SCALE;
-  const y = (e.clientY - rect.top) / UI_SCALE;
-  const logicalWidth = canvas.width / UI_SCALE;
+  const x = (e.clientX - rect.left) / renderer.currentScale;
+  const y = (e.clientY - rect.top) / renderer.currentScale;
+  const logicalWidth = canvas.width / renderer.currentScale;
 
   // --- TOOLBAR CLICKS ---
   if (y >= 15 && y <= 60) {
@@ -212,8 +217,8 @@ canvas.addEventListener('mousedown', (e) => {
 // Gestion de la molette
 canvas.addEventListener('wheel', (e) => {
   const rect = canvas.getBoundingClientRect();
-  const x = (e.clientX - rect.left) / UI_SCALE;
-  const y = (e.clientY - rect.top) / UI_SCALE;
+  const x = (e.clientX - rect.left) / renderer.currentScale;
+  const y = (e.clientY - rect.top) / renderer.currentScale;
   const gridOffsetY = GRID_CONFIG.gridOffsetY;
 
   // BPM
