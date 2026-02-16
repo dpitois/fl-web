@@ -29,7 +29,7 @@ const renderer = new CanvasRenderer(canvas, WIN95_THEME);
 const audio = new AudioEngine(state);
 
 audio.onStepChange = () => {
-    rebuildUI();
+    // Plus besoin de rebuildUI() ici, les composants se mettent à jour d'eux-mêmes au rendu
 };
 
 // --- PERSISTENCE ---
@@ -212,7 +212,7 @@ function rebuildUI() {
         ledContainer.width = GRID_CONFIG.buttonWidth;
         ledContainer.height = 10;
         ledContainer.alignItems = 'center';
-        ledContainer.addChild(new LED(state.currentStep === i));
+        ledContainer.addChild(new LED(() => state.currentStep === i));
         ledRow.addChild(ledContainer);
     });
 
@@ -269,7 +269,7 @@ function rebuildUI() {
                 step.pitch = Math.max(-24, Math.min(24, step.pitch + delta));
                 saveLocal();
             });
-            stepBtn.isPlaying = state.isPlaying && state.currentStep === colIndex;
+            stepBtn.isPlaying = () => state.isPlaying && state.currentStep === colIndex;
             stepsRow.addChild(stepBtn);
         });
 

@@ -9,6 +9,8 @@ export class AudioEngine {
   private state: SequencerState;
   public onStepChange?: (step: number) => void;
 
+  private noteQueue: { step: number; time: number }[] = [];
+
   private trackChains: {
     instrument: Instrument;
     filter: BiquadFilterNode;
@@ -77,12 +79,13 @@ export class AudioEngine {
   public async start() {
     if (this.ctx.state === 'suspended') {
       await this.ctx.resume();
-      const now = this.ctx.currentTime;
-      this.trackChains.forEach(chain => chain.instrument.trigger(now, 0, 0));
     }
     this.state.isPlaying = true;
     this.nextNoteTime = this.ctx.currentTime;
+    this.noteQueue = [];
+    this._schedulerStep = this.state.currentStep;
     this.scheduler();
+    this.requestUpdate();
   }
 
   public stop() {
@@ -90,18 +93,47 @@ export class AudioEngine {
     if (this.timerID) {
       clearTimeout(this.timerID);
     }
+    this.noteQueue = [];
+  }
+
+  private requestUpdate() {
+    if (!this.state.isPlaying) return;
+    
+    this.updateVisualStep();
+    requestAnimationFrame(() => this.requestUpdate());
+  }
+
+  private updateVisualStep() {
+    const currentTime = this.ctx.currentTime;
+    
+    while (this.noteQueue.length > 0 && this.noteQueue[0].time <= currentTime) {
+      const event = this.noteQueue.shift();
+      if (event) {
+        this.state.currentStep = event.step;
+        if (this.onStepChange) {
+          this.onStepChange(this.state.currentStep);
+        }
+      }
+    }
   }
 
   private nextNote() {
     const secondsPerBeat = 60.0 / this.state.bpm;
     const secondsPerStep = secondsPerBeat / 4;
-    this.nextNoteTime += secondsPerStep;
-    this.state.currentStep = (this.state.currentStep + 1) % 16;
     
-    if (this.onStepChange) {
-        this.onStepChange(this.state.currentStep);
-    }
+    // On planifie l'étape que l'on vient de scheduler dans la file d'attente visuelle
+    this.noteQueue.push({ step: this._schedulerStep, time: this.nextNoteTime });
+
+    this.nextNoteTime += secondsPerStep;
+    this._internalNextStep();
   }
+
+  private _internalNextStep() {
+    // Cette étape est utilisée uniquement par le scheduler pour savoir quoi planifier ensuite
+    this._schedulerStep = ((this._schedulerStep ?? this.state.currentStep) + 1) % 16;
+  }
+
+  private _schedulerStep: number = 0;
 
   private scheduleNote(step: number, time: number) {
     this.masterGain.gain.setTargetAtTime(this.state.masterVolume, time, 0.02);
@@ -128,7 +160,7 @@ export class AudioEngine {
 
   private scheduler() {
     while (this.nextNoteTime < this.ctx.currentTime + AUDIO_SETTINGS.scheduleAheadTime) {
-      this.scheduleNote(this.state.currentStep, this.nextNoteTime);
+      this.scheduleNote(this._schedulerStep, this.nextNoteTime);
       this.nextNote();
     }
     this.timerID = window.setTimeout(() => this.scheduler(), AUDIO_SETTINGS.lookahead);

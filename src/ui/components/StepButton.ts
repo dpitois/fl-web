@@ -4,7 +4,7 @@ import type { Theme, Step } from '@types';
 
 export class StepButton extends UIElement {
   public step: Step;
-  public isPlaying: boolean = false;
+  public isPlaying: boolean | (() => boolean) = false;
   public onToggle?: () => void;
   public onPitchChange?: (delta: number) => void;
 
@@ -33,6 +33,7 @@ export class StepButton extends UIElement {
     const pos = this.absolutePosition;
     const { width: w, height: h } = this;
     const active = this.step.active;
+    const playing = typeof this.isPlaying === 'function' ? this.isPlaying() : this.isPlaying;
 
     ctx.fillStyle = active ? theme.stepActive : theme.stepInactive;
     ctx.fillRect(pos.x, pos.y, w, h);
@@ -58,7 +59,7 @@ export class StepButton extends UIElement {
         ctx.fillText((this.step.pitch > 0 ? '+' : '') + this.step.pitch, pos.x + w/2, pos.y + h/2 + 4);
     }
 
-    if (this.isPlaying) {
+    if (playing) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
       ctx.fillRect(pos.x, pos.y, w, h);
     }
