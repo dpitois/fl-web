@@ -58,6 +58,7 @@ if (saved) { try { loadProjectData(JSON.parse(saved)); } catch(e) {} }
 
 let currentThemeIndex = 0;
 let currentGenreIndex = -1;
+let clipboardPattern: any = null;
 
 canvas.addEventListener('mousedown', (e) => {
   const rect = canvas.getBoundingClientRect();
@@ -96,6 +97,29 @@ canvas.addEventListener('mousedown', (e) => {
       for (let i = 0; i < 8; i++) {
           const px = 120 + i * 35;
           if (x >= px && x <= px + 30) { state.currentPatternIndex = i; saveLocal(); return; }
+      }
+      
+      // COPY
+      if (x >= 410 && x <= 460) {
+          const currentPattern = state.patterns[state.currentPatternIndex];
+          clipboardPattern = JSON.parse(JSON.stringify(currentPattern));
+          return;
+      }
+
+      // PASTE
+      if (x >= 470 && x <= 520 && clipboardPattern) {
+          const currentPattern = state.patterns[state.currentPatternIndex];
+          clipboardPattern.tracks.forEach((sourceTrack: any, i: number) => {
+              if (currentPattern.tracks[i]) {
+                  currentPattern.tracks[i].steps = sourceTrack.steps.map((st: any) => ({ ...st }));
+                  currentPattern.tracks[i].volume = sourceTrack.volume;
+                  currentPattern.tracks[i].cutoff = sourceTrack.cutoff;
+                  currentPattern.tracks[i].distortionAmount = sourceTrack.distortionAmount;
+                  currentPattern.tracks[i].muted = sourceTrack.muted;
+              }
+          });
+          saveLocal();
+          return;
       }
   }
 

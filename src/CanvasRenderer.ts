@@ -193,6 +193,18 @@ export class CanvasRenderer {
         this.ctx.fillText(`${i + 1}`, px + 15, pageY + 17);
     }
 
+    // Copy / Paste Buttons
+    const cpX = 410;
+    this.drawBevelRect(cpX, pageY, 50, 25);
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.font = 'bold 10px Arial';
+    this.ctx.fillText('COPY', cpX + 25, pageY + 17);
+
+    const psX = 470;
+    this.drawBevelRect(psX, pageY, 50, 25);
+    this.ctx.fillStyle = this.theme.text;
+    this.ctx.fillText('PASTE', psX + 25, pageY + 17);
+
     // --- TRACKS ---
     const gridOffsetY = GRID_CONFIG.gridOffsetY;
     const playheadY = gridOffsetY - 30;
