@@ -17,7 +17,8 @@
     "paths": {
       "@/*": ["src/*"],
       "@types": ["src/types/index.ts"],
-      "@synths/*": ["src/synths/*"],
+      "@synths": ["src/synths/index.ts"],
+      "@ui": ["src/ui/index.ts"],
       "@constants": ["src/constants.ts"]
     },
 

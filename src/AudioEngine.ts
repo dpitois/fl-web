@@ -1,8 +1,5 @@
 import { AUDIO_SETTINGS } from '@constants';
-import { KickSynth } from '@synths/Kick';
-import { SnareSynth } from '@synths/Snare';
-import { HiHatSynth } from '@synths/HiHat';
-import { BassSynth } from '@synths/Bass';
+import { KickSynth, SnareSynth, HiHatSynth, BassSynth } from '@synths';
 import type { SequencerState, Instrument } from '@types';
 
 export class AudioEngine {

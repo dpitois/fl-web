@@ -1,17 +1,10 @@
-import { AudioEngine } from './AudioEngine';
-import { CanvasRenderer } from './CanvasRenderer';
+import { AudioEngine } from '@/AudioEngine';
+import { CanvasRenderer } from '@/CanvasRenderer';
 import { WIN95_THEME, THEMES, GRID_CONFIG, INITIAL_BPM } from '@constants';
 import { PRESETS } from './presets';
 import type { SequencerState, ProjectData, Step, Track, InstrumentType, Pattern } from '@types';
 
-import { Panel } from './ui/containers/Panel';
-import { StackPanel } from './ui/containers/StackPanel';
-import { Button } from './ui/components/Button';
-import { Knob } from './ui/components/Knob';
-import { Slider } from './ui/components/Slider';
-import { StepButton } from './ui/components/StepButton';
-import { LED } from './ui/components/LED';
-import { Spacer } from './ui/components/Spacer';
+import { Panel, StackPanel, Button, Knob, Slider, StepButton, LED, Spacer } from '@ui';
 
 // --- HELPERS ---
 const s = (active: boolean, pitch: number = 0): Step => ({ active, pitch });

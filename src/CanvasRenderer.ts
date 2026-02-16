@@ -1,6 +1,6 @@
 import type { Theme, SequencerState } from '@types';
 import { GRID_CONFIG } from '@constants';
-import { UIElement } from './ui/UIElement';
+import { UIElement } from '@ui';
 
 export class CanvasRenderer {
   private canvas: HTMLCanvasElement;

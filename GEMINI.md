@@ -1,0 +1,47 @@
+# Project Overview: FL-90s-CANVAS
+
+FL-90s-CANVAS is a retro-styled digital audio workstation (DAW) and sequencer implemented using TypeScript and the HTML5 Canvas API. It aims to replicate the aesthetics and feel of 90s audio software (like early Fruity Loops) with a modern, component-based architecture.
+
+## 🚀 Main Technologies
+- **Language:** TypeScript (Strict Mode)
+- **Build Tool:** Vite
+- **Rendering:** HTML5 Canvas API (2D Context)
+- **Audio:** Web Audio API (Native Nodes & Custom Synthesis)
+- **Architecture:** Retained Mode UI with a custom component tree (`UIElement`, `StackPanel`, etc.)
+
+## 🏗️ Architecture
+The project is structured into several key modules:
+- **AudioEngine:** Orchestrates instruments, effects (Filters, Distortion), and precise timing using a look-ahead scheduler.
+- **CanvasRenderer:** A lightweight wrapper that scales and delegates the rendering process to the UI component tree.
+- **UI Engine (`src/ui/`):** A custom component-based framework providing layout containers (`StackPanel`, `Panel`) and interactive elements (`Button`, `Knob`, `Slider`, `StepButton`).
+- **Instruments (`src/synths/`):** Custom synthesizers (Kick, Snare, HiHat, Bass) implementing a common `Instrument` interface.
+- **State Management:** Centralized `SequencerState` synchronized with the UI and Audio engines.
+
+## 🛠️ Building and Running
+### Development
+```bash
+npm run dev
+```
+### Build for Production
+```bash
+npm run build
+```
+### Preview Production Build
+```bash
+npm run preview
+```
+
+## 📐 Development Conventions
+- **Path Aliases:** Use `@/`, `@types`, `@synths`, `@ui`, and `@constants`.
+- **Barrel Rolls:** Folders like `ui/` and `synths/` use `index.ts` files. Prefer importing from the folder alias (e.g., `import { Button } from '@ui'`) rather than deep paths.
+- **UI Components:** New UI elements should extend `UIElement`, be exported in their respective `index.ts`, and implement `render()`, `onClick()`, or `onWheel()` as needed.
+- **Layout:** Use `StackPanel` for automatic alignment. Avoid manual coordinate calculations in `main.ts`.
+- **Typing:** Strict typing is required. Avoid `any` at all costs (use `unknown` or explicit interfaces).
+- **Persistence:** Project data is saved to `localStorage` and can be exported/imported as JSON. Update `loadProjectData` and `getProjectData` when changing data structures.
+- **Event Flow:** Mouse events are dispatched through the root element using `dispatchClick` and `dispatchWheel`.
+
+## 📂 Key Directories
+- `src/ui/`: Custom UI framework components and layout logic.
+- `src/synths/`: Web Audio synthesis logic for each instrument.
+- `src/types/`: Centralized TypeScript interfaces and types.
+- `plans/`: Implementation plans for major features and refactorings.
