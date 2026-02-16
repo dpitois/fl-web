@@ -22,7 +22,7 @@ export class CanvasRenderer {
 
   public resize() {
     const logicalWidth = GRID_CONFIG.labelWidth + (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter) * GRID_CONFIG.steps + 20;
-    const logicalHeight = (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * GRID_CONFIG.rows + 100;
+    const logicalHeight = (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * GRID_CONFIG.rows + 130;
     
     this.canvas.width = logicalWidth * UI_SCALE;
     this.canvas.height = logicalHeight * UI_SCALE;
@@ -180,7 +180,7 @@ export class CanvasRenderer {
     this.ctx.fillText(this.theme.name, skinX + skinWidth / 2, 42);
 
     // Draw Tracks
-    const gridOffsetY = 70;
+    const gridOffsetY = GRID_CONFIG.gridOffsetY;
 
     // Draw Playhead Indicators (The "mini track" of LEDs)
     const playheadY = gridOffsetY - 25;

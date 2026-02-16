@@ -56,14 +56,13 @@ canvas.addEventListener('mousedown', (e) => {
   }
 
   // 3e. Clic sur la barre de transport (Playhead LEDs)
-  const gridOffsetY = 70;
+  const gridOffsetY = GRID_CONFIG.gridOffsetY;
   const playheadY = gridOffsetY - 25;
   if (y >= playheadY - 5 && y <= playheadY + 15) {
     state.pattern.tracks[0].steps.forEach((_, colIndex) => {
       const colX = GRID_CONFIG.labelWidth + colIndex * (GRID_CONFIG.buttonWidth + GRID_CONFIG.gutter);
       if (x >= colX && x <= colX + GRID_CONFIG.buttonWidth) {
         state.currentStep = colIndex;
-        // On pourrait aussi forcer l'audio à se synchroniser ici si on voulait être très précis
       }
     });
     return;
@@ -121,7 +120,7 @@ canvas.addEventListener('wheel', (e) => {
   }
 
   // Knobs de volume des pistes (x: 60, y: rowY + 15, radius 12)
-  const gridOffsetY_wheel = 70;
+  const gridOffsetY_wheel = GRID_CONFIG.gridOffsetY;
   state.pattern.tracks.forEach((track, rowIndex) => {
     const rowY = gridOffsetY_wheel + rowIndex * (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter);
     const kdx = x - 60;
