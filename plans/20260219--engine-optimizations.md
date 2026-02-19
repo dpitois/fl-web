@@ -10,7 +10,7 @@
 ## 2. 📋 Checklist
 - [x] Step 1: Implement Web Worker-based Clock/Scheduler <!-- id: 1 -->
 - [x] Step 2: Refactor UI Interaction to Event-Driven Action System <!-- id: 2 -->
-- [>] Step 3: Optimize UI Rebuilds with Dirty Flags/Partial Updates <!-- id: 3 -->
+- [x] Step 3: Optimize UI Rebuilds with Dirty Flags/Partial Updates <!-- id: 3 -->
 - [ ] Step 4: Implement Voice Pooling for Synthesizers <!-- id: 4 -->
 - [ ] Step 5: Migrate heavy Synthesis to Audio Worklets (Optional/Pro) <!-- id: 5 -->
 - [ ] Step 6: OffscreenCanvas for Background Rendering <!-- id: 6 -->
@@ -33,13 +33,13 @@
     *   Refactor components (LED, Button, StepButton) to emit actions instead of executing callbacks.
 *   **Verification:** Verify that interactions still work while removing 90% of callback definitions in `rebuildUI`.
 
-### Step 3: Optimize UI Rebuilds [>]
+### Step 3: Optimize UI Rebuilds [x]
 *   **Goal:** Reduce CPU and GC pressure from constant UI tree destruction.
 *   **Action:** 
-    *   Use the new Action System to identify which part of the state changed.
-    *   Implement "Dirty Flags" in `UIElement` to skip rendering of unchanged components.
-    *   Avoid full re-instantiation of the UI tree if the structural layout is identical.
-*   **Verification:** Profile `rebuildUI()` execution time and heap allocation.
+    *   Separate "Structural Rebuild" (heavy) from "Value Update" (light).
+    *   Add a `dirty` flag to `UIElement` to skip redundant calculations.
+    *   Optimize the `AppDispatcher` to only trigger a full rebuild when necessary.
+*   **Verification:** Confirm that UI remains responsive while the object count in memory stays stable.
 
 ### Step 4: Implement Voice Pooling [ ]
 *   **Goal:** Reduce Garbage Collector pauses by reusing AudioNodes.

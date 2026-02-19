@@ -57,6 +57,6 @@ export const GRID_CONFIG = {
 export const INITIAL_BPM = 125;
 
 export const AUDIO_SETTINGS = {
-  lookahead: 25.0, // millisecondes
-  scheduleAheadTime: 0.1, // secondes
+  lookahead: 15.0, // millisecondes
+  scheduleAheadTime: 0.05, // secondes
 };

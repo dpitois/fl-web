@@ -55,7 +55,6 @@ const getProjectData = (): ProjectData => ({
 });
 const saveLocal = () => {
     localStorage.setItem('fl_90s_v1.1_save', JSON.stringify(getProjectData()));
-    rebuildUI();
 };
 const loadProjectData = (data: ProjectData) => {
   state.bpm = data.bpm; state.genreName = data.genreName; state.currentPatternIndex = data.currentPatternIndex ?? 0; state.masterVolume = data.masterVolume ?? 0.7;
@@ -83,6 +82,8 @@ renderer.rootElement = root;
 
 // --- CENTRAL DISPATCHER ---
 root.onChildAction = (action: string, data: any) => {
+    let needsRebuild = false;
+
     switch (action) {
         case 'START_STOP':
             state.isPlaying ? audio.stop() : audio.start();
@@ -95,21 +96,26 @@ root.onChildAction = (action: string, data: any) => {
             break;
         case 'CHANGE_PATTERN':
             state.currentPatternIndex = data;
+            needsRebuild = true;
             break;
         case 'TOGGLE_PLAYLIST_MODE':
             state.isPlaylistMode = !state.isPlaylistMode;
             state.playlistPointer = 0;
             if (state.isPlaylistMode && state.playlist.length > 0) state.currentPatternIndex = state.playlist[0];
+            needsRebuild = true;
             break;
         case 'ADD_TO_PLAYLIST':
             state.playlist.push(state.currentPatternIndex);
+            needsRebuild = true;
             break;
         case 'CLEAR_PLAYLIST':
             state.playlist = [];
             state.playlistPointer = 0;
+            needsRebuild = true;
             break;
         case 'REMOVE_FROM_PLAYLIST':
             state.playlist.splice(data, 1);
+            needsRebuild = true;
             break;
         case 'TOGGLE_MUTE':
             state.patterns[state.currentPatternIndex].tracks[data].muted = !state.patterns[state.currentPatternIndex].tracks[data].muted;
@@ -127,6 +133,10 @@ root.onChildAction = (action: string, data: any) => {
             const track = state.patterns[state.currentPatternIndex].tracks[data.trackIndex];
             const step = track.steps[data.stepIndex];
             step.active = !step.active;
+            // Ensure at least one note exists if we just activated the step
+            if (step.active && step.notes.length === 0) {
+                step.notes.push({ pitch: 0, length: 1 });
+            }
             break;
         case 'CHANGE_STEP_PITCH':
             const trk = state.patterns[state.currentPatternIndex].tracks[data.trackIndex];
@@ -139,9 +149,11 @@ root.onChildAction = (action: string, data: any) => {
             break;
         case 'EDIT_TRACK':
             state.editingTrackIndex = data;
+            needsRebuild = true;
             break;
         case 'CLOSE_MODAL':
             state.editingTrackIndex = undefined;
+            needsRebuild = true;
             break;
         case 'NEXT_INSTRUMENT_TYPE':
             const trackIndex = data;
@@ -150,14 +162,17 @@ root.onChildAction = (action: string, data: any) => {
             t.type = types[(types.indexOf(t.type) + 1) % types.length];
             state.patterns.forEach(p => { if (p.tracks[trackIndex]) p.tracks[trackIndex].type = t.type; });
             audio.rebuildAudioGraph();
+            needsRebuild = true;
             break;
         case 'SAVE_PROJECT':
             saveLocal();
-            return; // Don't rebuild twice
+            return;
     }
     
     saveLocal();
-    rebuildUI();
+    if (needsRebuild) {
+        rebuildUI();
+    }
 };
 
 function rebuildUI() {
@@ -512,11 +527,17 @@ canvas.addEventListener('mousemove', (e) => {
         state.modalPos.x = Math.max(0, Math.min(1020 - 800, state.modalPos.x));
         state.modalPos.y = Math.max(0, Math.min(700 - 500, state.modalPos.y));
         
-        rebuildUI(); 
+        // Update existing modal object directly if found
+        const modal = root.children.find(c => c instanceof Modal) as Modal | undefined;
+        if (modal) {
+            modal.contentPanel.x = state.modalPos.x;
+            modal.contentPanel.y = state.modalPos.y;
+            modal.contentPanel.markDirty();
+        }
         return; 
     }
 
-    // Handle note drawing feedback
+    // Handle note drawing feedback - still needs rebuild for now as notes are dynamic
     if (state.drawingNote) {
         if (renderer.rootElement?.dispatchMouseMove(x, y)) {
             rebuildUI();
