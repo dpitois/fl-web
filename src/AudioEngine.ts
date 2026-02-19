@@ -37,7 +37,19 @@ export class AudioEngine {
     };
     this.worker.postMessage({ interval: AUDIO_SETTINGS.lookahead });
 
-    this.rebuildAudioGraph();
+    // rebuildAudioGraph will be called manually after Worklets init
+  }
+
+  public async initWorklets() {
+    try {
+      await Promise.all([
+        this.ctx.audioWorklet.addModule(new URL('./audio/processors/LeadProcessor.ts', import.meta.url)),
+        this.ctx.audioWorklet.addModule(new URL('./audio/processors/Bass808Processor.ts', import.meta.url))
+      ]);
+      console.log('Audio Worklets loaded successfully');
+    } catch (e) {
+      console.error('Failed to load Audio Worklets', e);
+    }
   }
 
   public rebuildAudioGraph() {

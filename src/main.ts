@@ -37,6 +37,12 @@ const canvas = document.getElementById('app-canvas') as HTMLCanvasElement;
 const renderer = new CanvasRenderer(canvas, WIN95_THEME);
 const audio = new AudioEngine(state);
 
+// Initialize Worklets and start UI
+audio.initWorklets().then(() => {
+    audio.rebuildAudioGraph();
+    rebuildUI();
+});
+
 audio.onStepChange = () => {};
 audio.onPatternChange = () => { rebuildUI(); };
 

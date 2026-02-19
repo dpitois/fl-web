@@ -12,7 +12,7 @@
 - [x] Step 2: Refactor UI Interaction to Event-Driven Action System <!-- id: 2 -->
 - [x] Step 3: Optimize UI Rebuilds with Dirty Flags/Partial Updates <!-- id: 3 -->
 - [x] Step 4: Implement Voice Pooling for Synthesizers <!-- id: 4 -->
-- [ ] Step 5: Migrate heavy Synthesis to Audio Worklets (Optional/Pro) <!-- id: 5 -->
+- [x] Step 5: Migrate heavy Synthesis to Audio Worklets (Optional/Pro) <!-- id: 5 -->
 - [x] Step 6: OffscreenCanvas for Background Rendering (CANCELLED) <!-- id: 6 -->
 - [x] Step 7: Reactive Component Values (Avoid rebuildUI for values) <!-- id: 7 -->
 - [ ] Verification <!-- id: 8 -->
