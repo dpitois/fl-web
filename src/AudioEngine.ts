@@ -5,7 +5,7 @@ import type { SequencerState, Instrument } from '@types';
 export class AudioEngine {
   private ctx: AudioContext;
   private nextNoteTime: number = 0;
-  private timerID?: number;
+  private worker: Worker;
   private state: SequencerState;
   public onStepChange?: (step: number) => void;
 
@@ -27,6 +27,15 @@ export class AudioEngine {
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = this.state.masterVolume;
     this.masterGain.connect(this.ctx.destination);
+
+    // Initialize Timer Worker
+    this.worker = new Worker(new URL('./workers/timer.worker.ts', import.meta.url), { type: 'module' });
+    this.worker.onmessage = (e) => {
+      if (e.data === 'tick') {
+        this.scheduler();
+      }
+    };
+    this.worker.postMessage({ interval: AUDIO_SETTINGS.lookahead });
 
     this.rebuildAudioGraph();
   }
@@ -87,15 +96,13 @@ export class AudioEngine {
     this.nextNoteTime = this.ctx.currentTime;
     this.noteQueue = [];
     this._schedulerStep = this.state.currentStep;
-    this.scheduler();
+    this.worker.postMessage('start');
     this.requestUpdate();
   }
 
   public stop() {
     this.state.isPlaying = false;
-    if (this.timerID) {
-      clearTimeout(this.timerID);
-    }
+    this.worker.postMessage('stop');
     this.noteQueue = [];
   }
 
@@ -181,7 +188,6 @@ export class AudioEngine {
       this.scheduleNote(this._schedulerStep, this.nextNoteTime);
       this.nextNote();
     }
-    this.timerID = window.setTimeout(() => this.scheduler(), AUDIO_SETTINGS.lookahead);
   }
 
   public jumpToStep(stepIndex: number) {

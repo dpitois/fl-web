@@ -5,25 +5,34 @@ import type { Theme, Step } from '@types';
 export class StepButton extends UIElement {
   public step: Step;
   public isPlaying: boolean | (() => boolean) = false;
-  public onToggle?: () => void;
-  public onPitchChange?: (delta: number) => void;
+  
+  // New action-based properties
+  public trackIndex?: number;
+  public stepIndex?: number;
 
-  constructor(step: Step, onToggle?: () => void, onPitchChange?: (delta: number) => void) {
+  constructor(step: Step, trackIndex?: number, stepIndex?: number) {
     super({ width: GRID_CONFIG.buttonWidth, height: GRID_CONFIG.buttonHeight });
     this.step = step;
-    this.onToggle = onToggle;
-    this.onPitchChange = onPitchChange;
+    this.trackIndex = trackIndex;
+    this.stepIndex = stepIndex;
     this.interactive = true;
   }
 
   protected override onClick(): boolean {
-    this.onToggle?.();
-    return true;
+    if (this.trackIndex !== undefined && this.stepIndex !== undefined) {
+      this.emit('TOGGLE_STEP', { trackIndex: this.trackIndex, stepIndex: this.stepIndex });
+      return true;
+    }
+    return false;
   }
 
   protected override onWheel(_x: number, _y: number, deltaY: number): boolean {
-    if (this.step.active) {
-      this.onPitchChange?.(deltaY > 0 ? -1 : 1);
+    if (this.step.active && this.trackIndex !== undefined && this.stepIndex !== undefined) {
+      this.emit('CHANGE_STEP_PITCH', { 
+        trackIndex: this.trackIndex, 
+        stepIndex: this.stepIndex, 
+        delta: deltaY > 0 ? -1 : 1 
+      });
       return true;
     }
     return false;

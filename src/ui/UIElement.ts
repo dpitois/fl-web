@@ -130,6 +130,24 @@ export abstract class UIElement {
   }
 
   /**
+   * Emits an action that bubbles up to the root element.
+   */
+  public emit(action: string, data?: unknown): void {
+    if (this.parent) {
+      this.parent.onChildAction(action, data);
+    }
+  }
+
+  /**
+   * Internal handler for bubbling actions.
+   */
+  public onChildAction(action: string, data?: unknown): void {
+    if (this.parent) {
+      this.parent.onChildAction(action, data);
+    }
+  }
+
+  /**
    * Default handlers (to be overridden)
    */
   protected onClick(_absX: number, _absY: number): boolean {

@@ -5,17 +5,23 @@ import type { Theme } from '@types';
 export class Button extends UIElement {
   public label: string;
   public onClickAction?: () => void;
+  public action?: { type: string, data?: unknown };
   public isPressed: boolean = false;
   public fontSize: string = 'bold 11px Arial';
 
-  constructor(label: string, width: number, height: number, onClick?: () => void) {
+  constructor(label: string, width: number, height: number, onClick?: () => void, action?: { type: string, data?: unknown }) {
     super({ width, height });
     this.label = label;
     this.onClickAction = onClick;
+    this.action = action;
     this.interactive = true;
   }
 
   protected override onClick(): boolean {
+    if (this.action) {
+      this.emit(this.action.type, this.action.data);
+      return true;
+    }
     if (this.onClickAction) {
       this.onClickAction();
       return true;
@@ -32,7 +38,6 @@ export class Button extends UIElement {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(this.label, pos.x + this.width / 2, pos.y + this.height / 2);
-    // Reset baseline for other drawings
     ctx.textBaseline = 'alphabetic';
   }
 }

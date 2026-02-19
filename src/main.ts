@@ -81,6 +81,85 @@ let dragOffset = { x: 0, y: 0 };
 const root = new Panel({ x: 5, y: 5 });
 renderer.rootElement = root;
 
+// --- CENTRAL DISPATCHER ---
+root.onChildAction = (action: string, data: any) => {
+    switch (action) {
+        case 'START_STOP':
+            state.isPlaying ? audio.stop() : audio.start();
+            break;
+        case 'SET_BPM':
+            state.bpm = Math.round(data);
+            break;
+        case 'SET_VOLUME':
+            state.masterVolume = data;
+            break;
+        case 'CHANGE_PATTERN':
+            state.currentPatternIndex = data;
+            break;
+        case 'TOGGLE_PLAYLIST_MODE':
+            state.isPlaylistMode = !state.isPlaylistMode;
+            state.playlistPointer = 0;
+            if (state.isPlaylistMode && state.playlist.length > 0) state.currentPatternIndex = state.playlist[0];
+            break;
+        case 'ADD_TO_PLAYLIST':
+            state.playlist.push(state.currentPatternIndex);
+            break;
+        case 'CLEAR_PLAYLIST':
+            state.playlist = [];
+            state.playlistPointer = 0;
+            break;
+        case 'REMOVE_FROM_PLAYLIST':
+            state.playlist.splice(data, 1);
+            break;
+        case 'TOGGLE_MUTE':
+            state.patterns[state.currentPatternIndex].tracks[data].muted = !state.patterns[state.currentPatternIndex].tracks[data].muted;
+            break;
+        case 'SET_TRACK_VOLUME':
+            state.patterns[state.currentPatternIndex].tracks[data.trackIndex].volume = data.value;
+            break;
+        case 'SET_TRACK_CUTOFF':
+            state.patterns[state.currentPatternIndex].tracks[data.trackIndex].cutoff = data.value;
+            break;
+        case 'SET_TRACK_DISTORTION':
+            state.patterns[state.currentPatternIndex].tracks[data.trackIndex].distortionAmount = data.value;
+            break;
+        case 'TOGGLE_STEP':
+            const track = state.patterns[state.currentPatternIndex].tracks[data.trackIndex];
+            const step = track.steps[data.stepIndex];
+            step.active = !step.active;
+            break;
+        case 'CHANGE_STEP_PITCH':
+            const trk = state.patterns[state.currentPatternIndex].tracks[data.trackIndex];
+            const stp = trk.steps[data.stepIndex];
+            if (stp.notes.length === 0) stp.notes.push({ pitch: 0, length: 1 });
+            stp.notes[0].pitch = Math.max(-24, Math.min(24, stp.notes[0].pitch + data.delta));
+            break;
+        case 'JUMP_TRANSPORT':
+            audio.jumpToStep(data);
+            break;
+        case 'EDIT_TRACK':
+            state.editingTrackIndex = data;
+            break;
+        case 'CLOSE_MODAL':
+            state.editingTrackIndex = undefined;
+            break;
+        case 'NEXT_INSTRUMENT_TYPE':
+            const trackIndex = data;
+            const t = state.patterns[state.currentPatternIndex].tracks[trackIndex];
+            const types: InstrumentType[] = ['kick', 'snare', 'hihat', 'clap', 'bass', 'bass808', 'lead'];
+            t.type = types[(types.indexOf(t.type) + 1) % types.length];
+            state.patterns.forEach(p => { if (p.tracks[trackIndex]) p.tracks[trackIndex].type = t.type; });
+            audio.rebuildAudioGraph();
+            break;
+        case 'SAVE_PROJECT':
+            saveLocal();
+            return; // Don't rebuild twice
+    }
+    
+    saveLocal();
+    rebuildUI();
+};
+
 function rebuildUI() {
     root.children = [];
     const mainStack = new StackPanel('vertical', 15);
@@ -92,10 +171,7 @@ function rebuildUI() {
     toolbar.alignItems = 'center';
     mainStack.addChild(toolbar);
 
-    const playBtn = new Button(state.isPlaying ? 'STOP' : 'PLAY', 80, 45, () => {
-        state.isPlaying ? audio.stop() : audio.start();
-        rebuildUI();
-    });
+    const playBtn = new Button(state.isPlaying ? 'STOP' : 'PLAY', 80, 45, undefined, { type: 'START_STOP' });
     playBtn.isPressed = state.isPlaying;
     toolbar.addChild(playBtn);
 
@@ -112,21 +188,14 @@ function rebuildUI() {
     tempoBox.addChild(tempoDisplay);
     const tempoKnobStack = new StackPanel('vertical', 2);
     tempoKnobStack.alignItems = 'center';
-    tempoKnobStack.addChild(new Knob('', 14, state.bpm, 40, 250, (val) => { state.bpm = Math.round(val); saveLocal(); }));
+    tempoKnobStack.addChild(new Knob('', 14, state.bpm, 40, 250, (val) => root.onChildAction('SET_BPM', val)));
     const tempoLabel = new Button('TEMPO', 40, 10); tempoLabel.fontSize = 'bold 7px Arial';
     tempoKnobStack.addChild(tempoLabel);
     tempoBox.addChild(tempoKnobStack);
 
-    toolbar.addChild(new Slider('MASTER', 100, 25, state.masterVolume, (val) => { state.masterVolume = val; saveLocal(); }));
+    toolbar.addChild(new Slider('MASTER', 100, 25, state.masterVolume, (val) => root.onChildAction('SET_VOLUME', val)));
 
-    const modeBtn = new Button(state.isPlaylistMode ? 'MODE: SONG' : 'MODE: PAT', 90, 45, () => {
-        state.isPlaylistMode = !state.isPlaylistMode;
-        state.playlistPointer = 0;
-        if (state.isPlaylistMode && state.playlist.length > 0) {
-            state.currentPatternIndex = state.playlist[0];
-        }
-        rebuildUI();
-    });
+    const modeBtn = new Button(state.isPlaylistMode ? 'MODE: SONG' : 'MODE: PAT', 90, 45, undefined, { type: 'TOGGLE_PLAYLIST_MODE' });
     toolbar.addChild(new Spacer(10, 1));
     toolbar.addChild(modeBtn);
 
@@ -166,7 +235,7 @@ function rebuildUI() {
     };
     rightStack.addChild(genreBtn);
 
-    rightStack.addChild(new Button('SAV', 50, 45, () => saveLocal()));
+    rightStack.addChild(new Button('SAV', 50, 45, undefined, { type: 'SAVE_PROJECT' }));
     rightStack.addChild(new Button('EXP', 50, 45, () => {
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(getProjectData(), null, 2)], { type: 'application/json' }));
         a.download = `fl-90s-v1.2-${Date.now()}.json`; a.click();
@@ -200,7 +269,7 @@ function rebuildUI() {
     };
     rightStack.addChild(skinBtn);
 
-    // 2. PAGE SELECTOR
+    // 2. PAGE SELECTOR & PLAYLIST
     const pageRow = new StackPanel('horizontal', 10);
     pageRow.alignItems = 'center';
     mainStack.addChild(pageRow);
@@ -209,7 +278,7 @@ function rebuildUI() {
     const patternPages = new StackPanel('horizontal', 5);
     pageRow.addChild(patternPages);
     for (let i = 0; i < 8; i++) {
-        const btn = new Button(`${i + 1}`, 30, 25, () => { state.currentPatternIndex = i; rebuildUI(); saveLocal(); });
+        const btn = new Button(`${i + 1}`, 30, 25, undefined, { type: 'CHANGE_PATTERN', data: i });
         btn.isPressed = state.currentPatternIndex === i;
         patternPages.addChild(btn);
     }
@@ -238,10 +307,7 @@ function rebuildUI() {
     pageRow.addChild(playlistItems);
 
     state.playlist.forEach((pIdx, i) => {
-        const pBtn = new Button(`${pIdx + 1}`, 20, 25, () => {
-            state.playlist.splice(i, 1);
-            rebuildUI();
-        });
+        const pBtn = new Button(`${pIdx + 1}`, 20, 25, undefined, { type: 'REMOVE_FROM_PLAYLIST', data: i });
         if (state.isPlaylistMode && state.playlistPointer === i) {
             pBtn.render = (ctx, theme) => {
                 Graphics.drawBevelRect(ctx, theme, pBtn.absolutePosition.x, pBtn.absolutePosition.y, 20, 25, true);
@@ -256,15 +322,8 @@ function rebuildUI() {
         playlistItems.addChild(pBtn);
     });
 
-    pageRow.addChild(new Button('ADD', 35, 25, () => {
-        state.playlist.push(state.currentPatternIndex);
-        rebuildUI();
-    }));
-    pageRow.addChild(new Button('CLR', 35, 25, () => {
-        state.playlist = [];
-        state.playlistPointer = 0;
-        rebuildUI();
-    }));
+    pageRow.addChild(new Button('ADD', 35, 25, undefined, { type: 'ADD_TO_PLAYLIST' }));
+    pageRow.addChild(new Button('CLR', 35, 25, undefined, { type: 'CLEAR_PLAYLIST' }));
 
     // 3. GRID AREA
     const gridStack = new StackPanel('vertical', 4);
@@ -292,10 +351,7 @@ function rebuildUI() {
         ledContainer.width = GRID_CONFIG.buttonWidth;
         ledContainer.height = 10;
         ledContainer.alignItems = 'center';
-        ledContainer.addChild(new LED(() => state.currentStep === i, () => {
-            audio.jumpToStep(i);
-            rebuildUI();
-        }));
+        ledContainer.addChild(new LED(() => state.currentStep === i, { type: 'JUMP_TRANSPORT', data: i }));
         ledRow.addChild(ledContainer);
     });
 
@@ -311,7 +367,7 @@ function rebuildUI() {
         controlBlock.alignItems = 'center';
         trackRow.addChild(controlBlock);
 
-        const muteBtn = new Button('', 12, 12, () => { track.muted = !track.muted; rebuildUI(); saveLocal(); });
+        const muteBtn = new Button('', 12, 12, undefined, { type: 'TOGGLE_MUTE', data: rowIndex });
         const oldMuteRender = muteBtn.render.bind(muteBtn);
         muteBtn.render = (ctx, theme) => {
             oldMuteRender(ctx, theme);
@@ -321,11 +377,11 @@ function rebuildUI() {
         controlBlock.addChild(new Spacer(10, 1)); 
         controlBlock.addChild(muteBtn);
         controlBlock.addChild(new Spacer(10, 1));
-        controlBlock.addChild(new Knob('', 12, track.volume, 0, 1, (v) => { track.volume = v; saveLocal(); }));
+        controlBlock.addChild(new Knob('', 12, track.volume, 0, 1, (v) => root.onChildAction('SET_TRACK_VOLUME', { trackIndex: rowIndex, value: v })));
         controlBlock.addChild(new Spacer(10, 1));
-        controlBlock.addChild(new Knob('', 12, track.cutoff, 0, 1, (v) => { track.cutoff = v; saveLocal(); }));
+        controlBlock.addChild(new Knob('', 12, track.cutoff, 0, 1, (v) => root.onChildAction('SET_TRACK_CUTOFF', { trackIndex: rowIndex, value: v })));
         controlBlock.addChild(new Spacer(10, 1));
-        controlBlock.addChild(new Knob('', 12, track.distortionAmount, 0, 1, (v) => { track.distortionAmount = v; saveLocal(); }));
+        controlBlock.addChild(new Knob('', 12, track.distortionAmount, 0, 1, (v) => root.onChildAction('SET_TRACK_DISTORTION', { trackIndex: rowIndex, value: v })));
         
         controlBlock.addChild(new Spacer(15, 1)); 
 
@@ -340,19 +396,11 @@ function rebuildUI() {
         const subControls = new StackPanel('horizontal', 5);
         infoStack.addChild(subControls);
 
-        const editBtn = new Button('EDIT', 47, 14, () => {
-            state.editingTrackIndex = rowIndex;
-            rebuildUI();
-        });
+        const editBtn = new Button('EDIT', 47, 14, undefined, { type: 'EDIT_TRACK', data: rowIndex });
         editBtn.fontSize = '8px Arial';
         subControls.addChild(editBtn);
 
-        const typeBtn = new Button(`[${track.type.toUpperCase()}]`, 47, 14, () => {
-            const types: InstrumentType[] = ['kick', 'snare', 'hihat', 'clap', 'bass', 'bass808', 'lead'];
-            track.type = types[(types.indexOf(track.type) + 1) % types.length];
-            state.patterns.forEach(p => { if (p.tracks[rowIndex]) p.tracks[rowIndex].type = track.type; });
-            audio.rebuildAudioGraph(); rebuildUI(); saveLocal();
-        });
+        const typeBtn = new Button(`[${track.type.toUpperCase()}]`, 47, 14, undefined, { type: 'NEXT_INSTRUMENT_TYPE', data: rowIndex });
         typeBtn.fontSize = '7px Arial';
         subControls.addChild(typeBtn);
 
@@ -362,11 +410,7 @@ function rebuildUI() {
         stepsRow.alignItems = 'center';
         trackRow.addChild(stepsRow);
         track.steps.forEach((step, colIndex) => {
-            const stepBtn = new StepButton(step, () => { step.active = !step.active; saveLocal(); }, (delta) => {
-                if (step.notes.length === 0) step.notes.push({ pitch: 0, length: 1 });
-                step.notes[0].pitch = Math.max(-24, Math.min(24, step.notes[0].pitch + delta));
-                saveLocal();
-            });
+            const stepBtn = new StepButton(step, rowIndex, colIndex);
             stepBtn.isPlaying = () => state.isPlaying && state.currentStep === colIndex;
             stepsRow.addChild(stepBtn);
         });
@@ -398,10 +442,7 @@ function rebuildUI() {
         pianoRoll.x = 10;
         modal.contentPanel.addChild(pianoRoll);
         
-        const closeBtn = new Button('CLOSE [X]', 65, 14, () => {
-            state.editingTrackIndex = undefined;
-            rebuildUI();
-        });
+        const closeBtn = new Button('CLOSE [X]', 65, 14, undefined, { type: 'CLOSE_MODAL' });
         closeBtn.x = 730; closeBtn.y = 7;
         closeBtn.fontSize = 'bold 8px Arial';
         modal.contentPanel.addChild(closeBtn);
