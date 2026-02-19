@@ -12,7 +12,7 @@ export interface Theme {
   text: string;
 }
 
-export type InstrumentType = 'kick' | 'snare' | 'hihat' | 'bass';
+export type InstrumentType = 'kick' | 'snare' | 'hihat' | 'bass' | 'clap' | 'bass808';
 
 export interface Step {
   active: boolean;

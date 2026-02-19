@@ -1,5 +1,5 @@
 import { AUDIO_SETTINGS } from '@constants';
-import { KickSynth, SnareSynth, HiHatSynth, BassSynth } from '@synths';
+import { KickSynth, SnareSynth, HiHatSynth, BassSynth, ClapSynth, Bass808Synth } from '@synths';
 import type { SequencerState, Instrument } from '@types';
 
 export class AudioEngine {
@@ -54,10 +54,12 @@ export class AudioEngine {
 
       let instrument: Instrument;
       switch (track.type) {
-        case 'snare': instrument = new SnareSynth(this.ctx, distortion); break;
-        case 'hihat': instrument = new HiHatSynth(this.ctx, distortion); break;
-        case 'bass':  instrument = new BassSynth(this.ctx, distortion); break;
-        default:      instrument = new KickSynth(this.ctx, distortion); break;
+        case 'snare':   instrument = new SnareSynth(this.ctx, distortion); break;
+        case 'hihat':   instrument = new HiHatSynth(this.ctx, distortion); break;
+        case 'bass':    instrument = new BassSynth(this.ctx, distortion); break;
+        case 'clap':    instrument = new ClapSynth(this.ctx, distortion); break;
+        case 'bass808': instrument = new Bass808Synth(this.ctx, distortion); break;
+        default:        instrument = new KickSynth(this.ctx, distortion); break;
       }
 
       this.trackChains.push({ instrument, filter, distortion });

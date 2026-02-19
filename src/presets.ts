@@ -15,14 +15,16 @@ export const PRESETS: GenrePreset[] = [
   {
     name: 'TECHNO',
     bpm: 135,
-    volumes: [0.9, 0.7, 0.5, 0.8],
-    cutoffs: [1.0, 1.0, 0.8, 0.4],
-    distortions: [0.1, 0, 0, 0.2],
+    volumes: [0.9, 0.7, 0.5, 0.6, 0.8, 0.9],
+    cutoffs: [1.0, 1.0, 0.8, 0.9, 0.4, 0.6],
+    distortions: [0.1, 0, 0, 0, 0.2, 0.3],
     pattern: [
       [s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
       [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
       [s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(true), s(false)],
+      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
       [s(true), s(true, -2), s(false), s(true, 2), s(true), s(true), s(false), s(true), s(true), s(true), s(false), s(true), s(true), s(true), s(false), s(true)],
+      [s(true, -12), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true, -12), s(false), s(false), s(false), s(false), s(false), s(false), s(false)],
     ]
   },
   {
@@ -41,13 +43,15 @@ export const PRESETS: GenrePreset[] = [
   {
     name: 'HIPHOP',
     bpm: 90,
-    volumes: [1.0, 0.8, 0.4, 0.9],
-    cutoffs: [0.9, 1.0, 0.7, 0.5],
-    distortions: [0.2, 0, 0, 0.1],
+    volumes: [1.0, 0.8, 0.4, 0.7, 0.9, 1.0],
+    cutoffs: [0.9, 1.0, 0.7, 1.0, 0.5, 0.3],
+    distortions: [0.2, 0, 0, 0, 0.1, 0.4],
     pattern: [
       [s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false)],
       [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
       [s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true), s(true)],
+      [s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true), s(false), s(false), s(false)],
+      [s(true, -12), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true, -10), s(false), s(false), s(false), s(false), s(false), s(false), s(false)],
       [s(true, -12), s(false), s(false), s(false), s(false), s(false), s(false), s(false), s(true, -10), s(false), s(false), s(false), s(false), s(false), s(false), s(false)],
     ]
   },

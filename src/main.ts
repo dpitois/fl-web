@@ -11,9 +11,10 @@ const s = (active: boolean, pitch: number = 0): Step => ({ active, pitch });
 const createTrack = (id: string, name: string, type: InstrumentType): Track => ({
   id, name, type, steps: Array(16).fill(0).map(() => s(false)), volume: 0.7, muted: false, cutoff: 1, distortionAmount: 0
 });
-const createEmptyPattern = (name: string, trackCount: number = 4): Pattern => {
-    const types: InstrumentType[] = ['kick', 'snare', 'hihat', 'bass', 'kick', 'snare', 'hihat', 'bass'];
-    return { name, tracks: Array(trackCount).fill(0).map((_, i) => createTrack(`${Date.now()}-${i}`, `Track ${i+1}`, types[i])) };
+const createEmptyPattern = (name: string, trackCount: number = 6): Pattern => {
+    const types: InstrumentType[] = ['kick', 'snare', 'hihat', 'clap', 'bass', 'bass808'];
+    const names = ['KICK', 'SNARE', 'HI-HAT', 'CLAP', 'BASS', '808 BASS'];
+    return { name, tracks: Array(trackCount).fill(0).map((_, i) => createTrack(`${Date.now()}-${i}`, names[i], types[i])) };
 };
 
 // --- STATE ---
@@ -253,7 +254,7 @@ function rebuildUI() {
         const nameBtn = new Button(track.name.toUpperCase(), 100, 15); nameBtn.fontSize = '9px "Courier New"';
         infoStack.addChild(nameBtn);
         const typeBtn = new Button(`[${track.type.toUpperCase()}]`, 100, 12, () => {
-            const types: InstrumentType[] = ['kick', 'snare', 'hihat', 'bass'];
+            const types: InstrumentType[] = ['kick', 'snare', 'hihat', 'clap', 'bass', 'bass808'];
             track.type = types[(types.indexOf(track.type) + 1) % types.length];
             state.patterns.forEach(p => { if (p.tracks[rowIndex]) p.tracks[rowIndex].type = track.type; });
             audio.rebuildAudioGraph(); rebuildUI(); saveLocal();
