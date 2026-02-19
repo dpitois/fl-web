@@ -79,7 +79,11 @@ let dragOffset = { x: 0, y: 0 };
 const root = new Panel({ x: 5, y: 5 });
 renderer.rootElement = root;
 
-// --- CENTRAL DISPATCHER ---
+/**
+ * CENTRAL DISPATCHER
+ * All application logic and state mutations must go through here.
+ * This pattern ensures that UI components remain decoupled and logic is centralized.
+ */
 root.onChildAction = (action: string, data: any) => {
     let needsRebuild = false;
     const currentPattern = state.patterns[state.currentPatternIndex];

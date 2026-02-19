@@ -1,6 +1,7 @@
 /**
  * Lead Worklet Processor
- * Low-level synthesis running in the real-time audio thread.
+ * Runs in the real-time audio thread (high priority).
+ * Calculates raw PCM samples at 44.1kHz / 48kHz.
  */
 
 // @ts-ignore

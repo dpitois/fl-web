@@ -2,15 +2,21 @@ import { AUDIO_SETTINGS } from '@constants';
 import { KickSynth, SnareSynth, HiHatSynth, BassSynth, ClapSynth, Bass808Synth, LeadSynth } from '@synths';
 import type { SequencerState, Instrument } from '@types';
 
+/**
+ * Orchestrates the Web Audio API graph and schedules notes.
+ * Uses a Web Worker for rhythmic precision and Audio Worklets for synthesis.
+ */
 export class AudioEngine {
   private ctx: AudioContext;
   private nextNoteTime: number = 0;
+  /** Background worker handling the 25ms tick pulses */
   private worker: Worker;
   private state: SequencerState;
   public onStepChange?: (step: number) => void;
 
   private noteQueue: { step: number; time: number }[] = [];
 
+  /** Hardware-like audio chains (Instrument -> Filter -> Distortion) */
   private trackChains: {
     instrument: Instrument;
     filter: BiquadFilterNode;
