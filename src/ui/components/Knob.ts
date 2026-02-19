@@ -7,35 +7,67 @@ export class Knob extends UIElement {
   public min: number;
   public max: number;
   public label: string;
-  public onValueChange?: (val: number) => void;
+  public actionType?: string;
+  public actionData?: any;
 
-  constructor(label: string, radius: number, value: number, min: number, max: number, onValueChange?: (val: number) => void) {
-    // Only add height for label if it exists
-    const height = radius * 2 + (label ? 15 : 0);
-    super({ width: radius * 2, height: height });
+  private isDragging = false;
+  private lastY = 0;
+
+  constructor(label: string, size: number, value: number, min: number, max: number, actionType?: string, actionData?: any) {
+    super({ width: size * 2, height: size * 2 + 10 });
     this.label = label;
     this.value = value;
     this.min = min;
     this.max = max;
-    this.onValueChange = onValueChange;
+    this.actionType = actionType;
+    this.actionData = actionData;
     this.interactive = true;
   }
 
-  protected override onWheel(_absX: number, _absY: number, deltaY: number): boolean {
-    const step = (this.max - this.min) / 20; // 5% step
-    const newValue = Math.max(this.min, Math.min(this.max, this.value + (deltaY > 0 ? -step : step)));
-    if (newValue !== this.value) {
-      this.value = newValue;
-      this.onValueChange?.(this.value);
+  protected override onMouseDown(_x: number, y: number): boolean {
+    this.isDragging = true;
+    this.lastY = y;
+    return true;
+  }
+
+  protected override onMouseMove(_x: number, y: number): boolean {
+    if (this.isDragging) {
+      const delta = (this.lastY - y) * (this.max - this.min) / 100;
+      this.value = Math.max(this.min, Math.min(this.max, this.value + delta));
+      this.lastY = y;
+      
+      if (this.actionType) {
+        this.emit(this.actionType, { ...this.actionData, value: this.value });
+      }
       return true;
     }
-    return true; // We consume the wheel event if it's on the knob, even if value doesn't change
+    return false;
+  }
+
+  protected override onMouseUp(): boolean {
+    this.isDragging = false;
+    return true;
+  }
+
+  protected override onWheel(_x: number, _y: number, deltaY: number): boolean {
+    const delta = (deltaY > 0 ? -1 : 1) * (this.max - this.min) / 20;
+    this.value = Math.max(this.min, Math.min(this.max, this.value + delta));
+    if (this.actionType) {
+      this.emit(this.actionType, { ...this.actionData, value: this.value });
+    }
+    return true;
   }
 
   public render(ctx: CanvasRenderingContext2D, theme: Theme): void {
     const pos = this.absolutePosition;
-    const radius = this.width / 2;
-    // We draw centered in our box
-    Graphics.drawKnob(ctx, theme, pos.x + radius, pos.y + radius, radius, this.value, this.min, this.max, this.label);
+    const size = this.width / 2;
+    Graphics.drawKnob(ctx, theme, pos.x + size, pos.y + size, size, this.value, this.min, this.max, '');
+    
+    if (this.label) {
+      ctx.fillStyle = theme.text;
+      ctx.font = 'bold 8px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(this.label, pos.x + size, pos.y + size * 2 + 8);
+    }
   }
 }

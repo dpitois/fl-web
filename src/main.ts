@@ -37,13 +37,8 @@ const canvas = document.getElementById('app-canvas') as HTMLCanvasElement;
 const renderer = new CanvasRenderer(canvas, WIN95_THEME);
 const audio = new AudioEngine(state);
 
-audio.onStepChange = () => {
-    // Plus besoin de rebuildUI() ici, les composants se mettent à jour d'eux-mêmes au rendu
-};
-
-audio.onPatternChange = () => {
-    rebuildUI();
-};
+audio.onStepChange = () => {};
+audio.onPatternChange = () => { rebuildUI(); };
 
 // --- PERSISTENCE ---
 const getProjectData = (): ProjectData => ({
@@ -53,9 +48,7 @@ const getProjectData = (): ProjectData => ({
   playlist: state.playlist,
   isPlaylistMode: state.isPlaylistMode
 });
-const saveLocal = () => {
-    localStorage.setItem('fl_90s_v1.1_save', JSON.stringify(getProjectData()));
-};
+const saveLocal = () => { localStorage.setItem('fl_90s_v1.1_save', JSON.stringify(getProjectData())); };
 const loadProjectData = (data: ProjectData) => {
   state.bpm = data.bpm; state.genreName = data.genreName; state.currentPatternIndex = data.currentPatternIndex ?? 0; state.masterVolume = data.masterVolume ?? 0.7;
   state.playlist = data.playlist || [];
@@ -83,16 +76,17 @@ renderer.rootElement = root;
 // --- CENTRAL DISPATCHER ---
 root.onChildAction = (action: string, data: any) => {
     let needsRebuild = false;
+    const currentPattern = state.patterns[state.currentPatternIndex];
 
     switch (action) {
         case 'START_STOP':
             state.isPlaying ? audio.stop() : audio.start();
             break;
         case 'SET_BPM':
-            state.bpm = Math.round(data);
+            state.bpm = Math.round(data.value);
             break;
         case 'SET_VOLUME':
-            state.masterVolume = data;
+            state.masterVolume = data.value;
             break;
         case 'CHANGE_PATTERN':
             state.currentPatternIndex = data;
@@ -117,29 +111,24 @@ root.onChildAction = (action: string, data: any) => {
             needsRebuild = true;
             break;
         case 'TOGGLE_MUTE':
-            state.patterns[state.currentPatternIndex].tracks[data].muted = !state.patterns[state.currentPatternIndex].tracks[data].muted;
+            currentPattern.tracks[data].muted = !currentPattern.tracks[data].muted;
             break;
         case 'SET_TRACK_VOLUME':
-            state.patterns[state.currentPatternIndex].tracks[data.trackIndex].volume = data.value;
+            currentPattern.tracks[data.trackIndex].volume = data.value;
             break;
         case 'SET_TRACK_CUTOFF':
-            state.patterns[state.currentPatternIndex].tracks[data.trackIndex].cutoff = data.value;
+            currentPattern.tracks[data.trackIndex].cutoff = data.value;
             break;
         case 'SET_TRACK_DISTORTION':
-            state.patterns[state.currentPatternIndex].tracks[data.trackIndex].distortionAmount = data.value;
+            currentPattern.tracks[data.trackIndex].distortionAmount = data.value;
             break;
         case 'TOGGLE_STEP':
-            const track = state.patterns[state.currentPatternIndex].tracks[data.trackIndex];
-            const step = track.steps[data.stepIndex];
+            const step = currentPattern.tracks[data.trackIndex].steps[data.stepIndex];
             step.active = !step.active;
-            // Ensure at least one note exists if we just activated the step
-            if (step.active && step.notes.length === 0) {
-                step.notes.push({ pitch: 0, length: 1 });
-            }
+            if (step.active && step.notes.length === 0) step.notes.push({ pitch: 0, length: 1 });
             break;
         case 'CHANGE_STEP_PITCH':
-            const trk = state.patterns[state.currentPatternIndex].tracks[data.trackIndex];
-            const stp = trk.steps[data.stepIndex];
+            const stp = currentPattern.tracks[data.trackIndex].steps[data.stepIndex];
             if (stp.notes.length === 0) stp.notes.push({ pitch: 0, length: 1 });
             stp.notes[0].pitch = Math.max(-24, Math.min(24, stp.notes[0].pitch + data.delta));
             break;
@@ -154,24 +143,108 @@ root.onChildAction = (action: string, data: any) => {
             state.editingTrackIndex = undefined;
             needsRebuild = true;
             break;
-        case 'NEXT_INSTRUMENT_TYPE':
+        case 'ADD_TRACK':
+            state.patterns.forEach(p => p.tracks.push(createTrack(`${Date.now()}`, `Extra ${p.tracks.length + 1}`, 'kick')));
+            audio.rebuildAudioGraph();
+            needsRebuild = true;
+            break;
+        case 'DELETE_TRACK':
+            state.patterns.forEach(p => p.tracks.splice(data, 1));
+            audio.rebuildAudioGraph();
+            needsRebuild = true;
+            break;
+        case 'CHANGE_GENRE': {
+            const genres = Object.keys(PRESETS);
+            currentGenreIndex = (currentGenreIndex + 1) % genres.length;
+            const genreName = genres[currentGenreIndex];
+            loadProjectData(PRESETS[genreName as keyof typeof PRESETS] as any as ProjectData);
+            return;
+        }
+        case 'CHANGE_THEME':
+            currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
+            renderer.setTheme(THEMES[currentThemeIndex]);
+            needsRebuild = true;
+            break;
+        case 'COPY_PATTERN':
+            clipboardPattern = JSON.parse(JSON.stringify(state.patterns[state.currentPatternIndex]));
+            break;
+        case 'PASTE_PATTERN':
+            if (clipboardPattern) {
+                const curP = state.patterns[state.currentPatternIndex];
+                clipboardPattern.tracks.forEach((sourceT, i) => {
+                    if (curP.tracks[i]) {
+                        curP.tracks[i].steps = sourceT.steps.map(st => ({...st}));
+                        curP.tracks[i].volume = sourceT.volume;
+                        curP.tracks[i].cutoff = sourceT.cutoff;
+                        curP.tracks[i].distortionAmount = sourceT.distortionAmount;
+                        curP.tracks[i].muted = sourceT.muted;
+                    }
+                });
+            }
+            break;
+        case 'EXPORT_PROJECT': {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([JSON.stringify(getProjectData(), null, 2)], { type: 'application/json' }));
+            a.download = `fl-90s-v1.2-${Date.now()}.json`;
+            a.click();
+            break;
+        }
+        case 'IMPORT_PROJECT': {
+            const input = document.createElement('input'); input.type = 'file'; input.accept = '.json';
+            input.onchange = (e: Event) => {
+                const file = (e.target as HTMLInputElement).files?.[0];
+                if (file) {
+                    const reader = new FileReader(); reader.onload = (re) => {
+                        if (re.target?.result) loadProjectData(JSON.parse(re.target.result as string));
+                    };
+                    reader.readAsText(file);
+                }
+            };
+            input.click();
+            break;
+        }
+        case 'PIANO_MOUSE_DOWN': {
+            const { col, row } = data;
+            const track = currentPattern.tracks[state.editingTrackIndex!];
+            const step = track.steps[col];
+            const existingNoteIndex = step.notes.findIndex(n => n.pitch === row);
+            if (existingNoteIndex !== -1) {
+                step.notes.splice(existingNoteIndex, 1);
+                if (step.notes.length === 0) step.active = false;
+            } else {
+                state.drawingNote = { col, row, length: 1 };
+            }
+            break;
+        }
+        case 'PIANO_EXTEND_NOTE':
+            if (state.drawingNote) state.drawingNote.length = data.length;
+            break;
+        case 'PIANO_MOUSE_UP':
+            if (state.drawingNote) {
+                const trk = currentPattern.tracks[state.editingTrackIndex!];
+                const stp = trk.steps[state.drawingNote.col];
+                stp.active = true;
+                stp.notes.push({ pitch: state.drawingNote.row, length: state.drawingNote.length });
+                state.drawingNote = undefined;
+            }
+            break;
+        case 'NEXT_INSTRUMENT_TYPE': {
             const trackIndex = data;
-            const t = state.patterns[state.currentPatternIndex].tracks[trackIndex];
+            const t = currentPattern.tracks[trackIndex];
             const types: InstrumentType[] = ['kick', 'snare', 'hihat', 'clap', 'bass', 'bass808', 'lead'];
             t.type = types[(types.indexOf(t.type) + 1) % types.length];
             state.patterns.forEach(p => { if (p.tracks[trackIndex]) p.tracks[trackIndex].type = t.type; });
             audio.rebuildAudioGraph();
             needsRebuild = true;
             break;
+        }
         case 'SAVE_PROJECT':
             saveLocal();
             return;
     }
     
     saveLocal();
-    if (needsRebuild) {
-        rebuildUI();
-    }
+    if (needsRebuild) rebuildUI();
 };
 
 function rebuildUI() {
@@ -185,7 +258,7 @@ function rebuildUI() {
     toolbar.alignItems = 'center';
     mainStack.addChild(toolbar);
 
-    const playBtn = new Button(() => state.isPlaying ? 'STOP' : 'PLAY', 80, 45, undefined, { type: 'START_STOP' });
+    const playBtn = new Button(() => state.isPlaying ? 'STOP' : 'PLAY', 80, 45, { type: 'START_STOP' });
     playBtn.isPressed = () => state.isPlaying;
     toolbar.addChild(playBtn);
 
@@ -202,46 +275,30 @@ function rebuildUI() {
     tempoBox.addChild(tempoDisplay);
     const tempoKnobStack = new StackPanel('vertical', 2);
     tempoKnobStack.alignItems = 'center';
-    tempoKnobStack.addChild(new Knob('', 14, state.bpm, 40, 250, (val) => root.onChildAction('SET_BPM', val)));
+    tempoKnobStack.addChild(new Knob('', 14, state.bpm, 40, 250, 'SET_BPM'));
     const tempoLabel = new Button('TEMPO', 40, 10); tempoLabel.fontSize = 'bold 7px Arial';
     tempoKnobStack.addChild(tempoLabel);
     tempoBox.addChild(tempoKnobStack);
 
-    toolbar.addChild(new Slider('MASTER', 100, 25, state.masterVolume, (val) => root.onChildAction('SET_VOLUME', val)));
+    toolbar.addChild(new Slider('MASTER', 100, 25, state.masterVolume, 'SET_VOLUME'));
 
-    const modeBtn = new Button(() => state.isPlaylistMode ? 'MODE: SONG' : 'MODE: PAT', 90, 45, undefined, { type: 'TOGGLE_PLAYLIST_MODE' });
+    const modeBtn = new Button(() => state.isPlaylistMode ? 'MODE: SONG' : 'MODE: PAT', 90, 45, { type: 'TOGGLE_PLAYLIST_MODE' });
     toolbar.addChild(new Spacer(10, 1));
     toolbar.addChild(modeBtn);
 
-    const rightControlsW = 380; // Slightly increased to be safe
-    const leftControlsW = 440;  // Sum of Play, Tempo, Master, Mode + spacers
-    const currentLogicalW = 1020; // Target logical resolution
-    const spacerW = Math.max(10, currentLogicalW - leftControlsW - rightControlsW - 40);
+    const rightControlsW = 380;
+    const currentLogicalW = 1020;
+    const spacerW = Math.max(10, currentLogicalW - 440 - rightControlsW - 40);
     toolbar.addChild(new Spacer(spacerW, 1));
 
     const rightStack = new StackPanel('horizontal', 10);
     rightStack.alignItems = 'center';
     toolbar.addChild(rightStack);
     
-    const genreBtn = new Button('', 80, 45, () => {
-        currentGenreIndex = (currentGenreIndex + 1) % PRESETS.length;
-        const preset = PRESETS[currentGenreIndex];
-        state.bpm = preset.bpm; state.genreName = preset.name;
-        const pattern = state.patterns[state.currentPatternIndex];
-        preset.pattern.forEach((steps, i) => {
-            const track = pattern.tracks[i];
-            if (track) {
-                track.steps = steps.map(s => ({...s}));
-                if (preset.volumes) track.volume = preset.volumes[i];
-                if (preset.cutoffs) track.cutoff = preset.cutoffs[i];
-                if (preset.distortions) track.distortionAmount = preset.distortions[i];
-            }
-        });
-        saveLocal();
-    });
+    const genreBtn = new Button('', 80, 45, { type: 'CHANGE_GENRE' });
     const oldGenreRender = genreBtn.render.bind(genreBtn);
     genreBtn.render = (ctx, theme) => {
-        oldGenreRender(ctx, theme); // Ne dessine plus que le cadre car label=""
+        oldGenreRender(ctx, theme);
         ctx.fillStyle = theme.text; ctx.font = 'bold 9px "Courier New", monospace'; ctx.textAlign = 'center';
         ctx.fillText('GENRE', genreBtn.absolutePosition.x + 40, genreBtn.absolutePosition.y + 13);
         ctx.font = 'bold 11px Arial';
@@ -249,33 +306,14 @@ function rebuildUI() {
     };
     rightStack.addChild(genreBtn);
 
-    rightStack.addChild(new Button('SAV', 50, 45, undefined, { type: 'SAVE_PROJECT' }));
-    rightStack.addChild(new Button('EXP', 50, 45, () => {
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(getProjectData(), null, 2)], { type: 'application/json' }));
-        a.download = `fl-90s-v1.2-${Date.now()}.json`; a.click();
-    }));
-    rightStack.addChild(new Button('IMP', 50, 45, () => {
-        const input = document.createElement('input'); input.type = 'file'; input.accept = '.json';
-        input.onchange = (e: Event) => {
-            const file = (e.target as HTMLInputElement).files?.[0];
-            if (file) {
-                const reader = new FileReader(); reader.onload = (re) => {
-                    if (re.target?.result) loadProjectData(JSON.parse(re.target.result as string));
-                };
-                reader.readAsText(file);
-            }
-        };
-        input.click();
-    }));
+    rightStack.addChild(new Button('SAV', 50, 45, { type: 'SAVE_PROJECT' }));
+    rightStack.addChild(new Button('EXP', 50, 45, { type: 'EXPORT_PROJECT' }));
+    rightStack.addChild(new Button('IMP', 50, 45, { type: 'IMPORT_PROJECT' }));
 
-    const skinBtn = new Button('', 80, 45, () => {
-        currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
-        renderer.setTheme(THEMES[currentThemeIndex]);
-        rebuildUI();
-    });
+    const skinBtn = new Button('', 80, 45, { type: 'CHANGE_THEME' });
     const oldSkinRender = skinBtn.render.bind(skinBtn);
     skinBtn.render = (ctx, theme) => {
-        oldSkinRender(ctx, theme); // Ne dessine plus que le cadre car label=""
+        oldSkinRender(ctx, theme);
         ctx.fillStyle = theme.text; ctx.font = 'bold 9px "Courier New", monospace'; ctx.textAlign = 'center';
         ctx.fillText('SKIN', skinBtn.absolutePosition.x + 40, skinBtn.absolutePosition.y + 13);
         ctx.font = 'bold 11px Arial';
@@ -292,26 +330,12 @@ function rebuildUI() {
     const patternPages = new StackPanel('horizontal', 5);
     pageRow.addChild(patternPages);
     for (let i = 0; i < 8; i++) {
-        const btn = new Button(`${i + 1}`, 30, 25, undefined, { type: 'CHANGE_PATTERN', data: i });
-        btn.isPressed = state.currentPatternIndex === i;
+        const btn = new Button(`${i + 1}`, 30, 25, { type: 'CHANGE_PATTERN', data: i });
+        btn.isPressed = () => state.currentPatternIndex === i;
         patternPages.addChild(btn);
     }
-    pageRow.addChild(new Button('COPY', 50, 25, () => { clipboardPattern = JSON.parse(JSON.stringify(state.patterns[state.currentPatternIndex])); }));
-    pageRow.addChild(new Button('PASTE', 50, 25, () => {
-        if (clipboardPattern) {
-            const curP = state.patterns[state.currentPatternIndex];
-            clipboardPattern.tracks.forEach((sourceT, i) => {
-                if (curP.tracks[i]) {
-                    curP.tracks[i].steps = sourceT.steps.map(st => ({...st}));
-                    curP.tracks[i].volume = sourceT.volume;
-                    curP.tracks[i].cutoff = sourceT.cutoff;
-                    curP.tracks[i].distortionAmount = sourceT.distortionAmount;
-                    curP.tracks[i].muted = sourceT.muted;
-                }
-            });
-            saveLocal();
-        }
-    }));
+    pageRow.addChild(new Button('COPY', 50, 25, { type: 'COPY_PATTERN' }));
+    pageRow.addChild(new Button('PASTE', 50, 25, { type: 'PASTE_PATTERN' }));
 
     pageRow.addChild(new Spacer(10, 1));
     const playLabel = new Button('SONG PLAYLIST:', 100, 25); playLabel.fontSize = 'bold 8px Arial';
@@ -321,14 +345,11 @@ function rebuildUI() {
     pageRow.addChild(playlistItems);
 
     state.playlist.forEach((pIdx, i) => {
-        const pBtn = new Button(`${pIdx + 1}`, 20, 25, undefined, { type: 'REMOVE_FROM_PLAYLIST', data: i });
+        const pBtn = new Button(`${pIdx + 1}`, 20, 25, { type: 'REMOVE_FROM_PLAYLIST', data: i });
         if (state.isPlaylistMode && state.playlistPointer === i) {
             pBtn.render = (ctx, theme) => {
                 Graphics.drawBevelRect(ctx, theme, pBtn.absolutePosition.x, pBtn.absolutePosition.y, 20, 25, true);
-                ctx.fillStyle = '#00FF00';
-                ctx.font = 'bold 10px Arial';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#00FF00'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 ctx.fillText(`${pIdx + 1}`, pBtn.absolutePosition.x + 10, pBtn.absolutePosition.y + 12.5);
                 ctx.textBaseline = 'alphabetic';
             };
@@ -336,8 +357,8 @@ function rebuildUI() {
         playlistItems.addChild(pBtn);
     });
 
-    pageRow.addChild(new Button('ADD', 35, 25, undefined, { type: 'ADD_TO_PLAYLIST' }));
-    pageRow.addChild(new Button('CLR', 35, 25, undefined, { type: 'CLEAR_PLAYLIST' }));
+    pageRow.addChild(new Button('ADD', 35, 25, { type: 'ADD_TO_PLAYLIST' }));
+    pageRow.addChild(new Button('CLR', 35, 25, { type: 'CLEAR_PLAYLIST' }));
 
     // 3. GRID AREA
     const gridStack = new StackPanel('vertical', 4);
@@ -346,8 +367,7 @@ function rebuildUI() {
     const headerRow = new StackPanel('horizontal', 0);
     headerRow.alignItems = 'center';
     gridStack.addChild(headerRow);
-    // Calculations for centers: Vol(44), Cut(78), Dst(112)
-    headerRow.addChild(new Spacer(32, 10)); // 10 + 12 + 10 = 32 (starts at Vol knob start)
+    headerRow.addChild(new Spacer(32, 10));
     const volL = new Button('VOL', 24, 10); volL.fontSize = 'bold 7px Arial'; headerRow.addChild(volL);
     headerRow.addChild(new Spacer(10, 1));
     const cutL = new Button('CUT', 24, 10); cutL.fontSize = 'bold 7px Arial'; headerRow.addChild(cutL);
@@ -362,66 +382,42 @@ function rebuildUI() {
     const currentPattern = state.patterns[state.currentPatternIndex];
     currentPattern.tracks[0].steps.forEach((_, i) => {
         const ledContainer = new StackPanel('vertical', 0);
-        ledContainer.width = GRID_CONFIG.buttonWidth;
-        ledContainer.height = 10;
-        ledContainer.alignItems = 'center';
+        ledContainer.width = GRID_CONFIG.buttonWidth; ledContainer.height = 10; ledContainer.alignItems = 'center';
         ledContainer.addChild(new LED(() => state.currentStep === i, { type: 'JUMP_TRANSPORT', data: i }));
         ledRow.addChild(ledContainer);
     });
 
     currentPattern.tracks.forEach((track, rowIndex) => {
         const trackRow = new StackPanel('horizontal', 0);
-        trackRow.height = GRID_CONFIG.buttonHeight;
-        trackRow.alignItems = 'center';
+        trackRow.height = GRID_CONFIG.buttonHeight; trackRow.alignItems = 'center';
         gridStack.addChild(trackRow);
 
         const controlBlock = new StackPanel('horizontal', 0);
-        controlBlock.width = GRID_CONFIG.labelWidth;
-        controlBlock.height = GRID_CONFIG.buttonHeight;
-        controlBlock.alignItems = 'center';
+        controlBlock.width = GRID_CONFIG.labelWidth; controlBlock.height = GRID_CONFIG.buttonHeight; controlBlock.alignItems = 'center';
         trackRow.addChild(controlBlock);
 
-        const muteBtn = new Button('', 12, 12, undefined, { type: 'TOGGLE_MUTE', data: rowIndex });
+        const muteBtn = new Button('', 12, 12, { type: 'TOGGLE_MUTE', data: rowIndex });
         const oldMuteRender = muteBtn.render.bind(muteBtn);
         muteBtn.render = (ctx, theme) => {
             oldMuteRender(ctx, theme);
             ctx.fillStyle = track.muted ? '#660000' : '#00FF00';
             ctx.fillRect(muteBtn.absolutePosition.x + 2, muteBtn.absolutePosition.y + 2, 8, 8);
         };
-        controlBlock.addChild(new Spacer(10, 1)); 
-        controlBlock.addChild(muteBtn);
-        controlBlock.addChild(new Spacer(10, 1));
-        controlBlock.addChild(new Knob('', 12, track.volume, 0, 1, (v) => root.onChildAction('SET_TRACK_VOLUME', { trackIndex: rowIndex, value: v })));
-        controlBlock.addChild(new Spacer(10, 1));
-        controlBlock.addChild(new Knob('', 12, track.cutoff, 0, 1, (v) => root.onChildAction('SET_TRACK_CUTOFF', { trackIndex: rowIndex, value: v })));
-        controlBlock.addChild(new Spacer(10, 1));
-        controlBlock.addChild(new Knob('', 12, track.distortionAmount, 0, 1, (v) => root.onChildAction('SET_TRACK_DISTORTION', { trackIndex: rowIndex, value: v })));
+        controlBlock.addChild(new Spacer(10, 1)); controlBlock.addChild(muteBtn);
+        controlBlock.addChild(new Spacer(10, 1)); controlBlock.addChild(new Knob('', 12, track.volume, 0, 1, 'SET_TRACK_VOLUME', { trackIndex: rowIndex }));
+        controlBlock.addChild(new Spacer(10, 1)); controlBlock.addChild(new Knob('', 12, track.cutoff, 0, 1, 'SET_TRACK_CUTOFF', { trackIndex: rowIndex }));
+        controlBlock.addChild(new Spacer(10, 1)); controlBlock.addChild(new Knob('', 12, track.distortionAmount, 0, 1, 'SET_TRACK_DISTORTION', { trackIndex: rowIndex }));
         
         controlBlock.addChild(new Spacer(15, 1)); 
-
-        const infoStack = new StackPanel('vertical', 2);
-        infoStack.width = 100;
-        infoStack.height = GRID_CONFIG.buttonHeight;
-        infoStack.alignItems = 'center';
+        const infoStack = new StackPanel('vertical', 2); infoStack.width = 100; infoStack.height = GRID_CONFIG.buttonHeight; infoStack.alignItems = 'center';
         controlBlock.addChild(infoStack);
-        const nameBtn = new Button(track.name.toUpperCase(), 100, 18); nameBtn.fontSize = '9px "Courier New"';
-        infoStack.addChild(nameBtn);
-
-        const subControls = new StackPanel('horizontal', 5);
-        infoStack.addChild(subControls);
-
-        const editBtn = new Button('EDIT', 47, 14, undefined, { type: 'EDIT_TRACK', data: rowIndex });
-        editBtn.fontSize = '8px Arial';
-        subControls.addChild(editBtn);
-
-        const typeBtn = new Button(`[${track.type.toUpperCase()}]`, 47, 14, undefined, { type: 'NEXT_INSTRUMENT_TYPE', data: rowIndex });
-        typeBtn.fontSize = '7px Arial';
-        subControls.addChild(typeBtn);
+        const nameBtn = new Button(track.name.toUpperCase(), 100, 18); nameBtn.fontSize = '9px "Courier New"'; infoStack.addChild(nameBtn);
+        const subControls = new StackPanel('horizontal', 5); infoStack.addChild(subControls);
+        subControls.addChild(new Button('EDIT', 47, 14, { type: 'EDIT_TRACK', data: rowIndex }));
+        subControls.addChild(new Button(() => `[${track.type.toUpperCase()}]`, 47, 14, { type: 'NEXT_INSTRUMENT_TYPE', data: rowIndex }));
 
         controlBlock.addChild(new Spacer(20, 1)); 
-
-        const stepsRow = new StackPanel('horizontal', GRID_CONFIG.gutter);
-        stepsRow.alignItems = 'center';
+        const stepsRow = new StackPanel('horizontal', GRID_CONFIG.gutter); stepsRow.alignItems = 'center';
         trackRow.addChild(stepsRow);
         track.steps.forEach((step, colIndex) => {
             const stepBtn = new StepButton(step, rowIndex, colIndex);
@@ -431,18 +427,12 @@ function rebuildUI() {
 
         if (rowIndex >= 4) {
             trackRow.addChild(new Spacer(10, 1));
-            trackRow.addChild(new Button('DEL', 30, 15, () => {
-                state.patterns.forEach(p => p.tracks.splice(rowIndex, 1));
-                audio.rebuildAudioGraph(); rebuildUI(); saveLocal();
-            }));
+            trackRow.addChild(new Button('DEL', 30, 15, { type: 'DELETE_TRACK', data: rowIndex }));
         }
     });
 
     if (currentPattern.tracks.length < 8) {
-        mainStack.addChild(new Button('+ ADD TRACK', 120, 25, () => {
-            state.patterns.forEach(p => p.tracks.push(createTrack(`${Date.now()}`, `Extra ${p.tracks.length + 1}`, 'kick')));
-            audio.rebuildAudioGraph(); saveLocal();
-        }));
+        mainStack.addChild(new Button('+ ADD TRACK', 120, 25, { type: 'ADD_TRACK' }));
     }
 
     if (state.editingTrackIndex !== undefined) {
@@ -450,20 +440,14 @@ function rebuildUI() {
         const mPos = state.modalPos || { x: 100, y: 100 };
         const modal = new Modal(800, 500, mPos.x, mPos.y);
         modal.title = `PIANO ROLL - ${track.name} [${track.type.toUpperCase()}]`;
-        
-        const pianoRoll = new PianoRoll(track, state, () => saveLocal(), () => state.currentStep);
-        pianoRoll.y = 30; 
-        pianoRoll.x = 10;
+        const pianoRoll = new PianoRoll(track, state, () => state.currentStep);
+        pianoRoll.y = 30; pianoRoll.x = 10;
         modal.contentPanel.addChild(pianoRoll);
-        
-        const closeBtn = new Button('CLOSE [X]', 65, 14, undefined, { type: 'CLOSE_MODAL' });
-        closeBtn.x = 730; closeBtn.y = 7;
-        closeBtn.fontSize = 'bold 8px Arial';
+        const closeBtn = new Button('CLOSE [X]', 65, 14, { type: 'CLOSE_MODAL' });
+        closeBtn.x = 730; closeBtn.y = 7; closeBtn.fontSize = 'bold 8px Arial';
         modal.contentPanel.addChild(closeBtn);
-        
         root.addChild(modal);
     }
-
     renderer.resize();
 }
 
@@ -472,22 +456,15 @@ if (saved) { try { loadProjectData(JSON.parse(saved)); } catch(e) { rebuildUI();
 else { rebuildUI(); }
 
 window.addEventListener('resize', () => renderer.resize());
-window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); state.isPlaying ? audio.stop() : audio.start(); rebuildUI(); } });
+window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); root.onChildAction('START_STOP', null); } });
 
 canvas.addEventListener('mousedown', (e) => {
     const rect = canvas.getBoundingClientRect();
     const x = (e.clientX - rect.left) / renderer.currentScale;
     const y = (e.clientY - rect.top) / renderer.currentScale;
-    
-    // Check if we hit the modal title bar first for dragging
     const modal = root.children.find(c => c instanceof Modal) as Modal | undefined;
     if (modal) {
-        // Priority to buttons INSIDE the modal first
-        if (modal.contentPanel.dispatchMouseDown(x, y) || modal.contentPanel.dispatchClick(x, y)) {
-            rebuildUI();
-            return;
-        }
-
+        if (modal.contentPanel.dispatchMouseDown(x, y) || modal.contentPanel.dispatchClick(x, y)) return;
         if (modal.isTitleBarHit(x, y)) {
             isDraggingModal = true;
             dragOffset.x = x - (state.modalPos?.x || 100);
@@ -495,58 +472,30 @@ canvas.addEventListener('mousedown', (e) => {
             return;
         }
     }
-
-    if (renderer.rootElement?.dispatchMouseDown(x, y)) {
-        rebuildUI();
-    } else if (renderer.rootElement?.dispatchClick(x, y)) { 
-        rebuildUI(); 
-    } else { 
-        if (!state.isPlaying && audio.getContext().state === 'suspended') audio.getContext().resume(); 
-    }
+    if (renderer.rootElement?.dispatchMouseDown(x, y)) {}
+    else if (renderer.rootElement?.dispatchClick(x, y)) {}
+    else { if (!state.isPlaying && audio.getContext().state === 'suspended') audio.getContext().resume(); }
 });
 
 canvas.addEventListener('mouseup', () => {
     isDraggingModal = false;
-    // Finalize drawing note if any
-    if (renderer.rootElement?.dispatchMouseUp(0, 0)) { // Coordinates don't matter for finalize
-        rebuildUI();
-    }
+    renderer.rootElement?.dispatchMouseUp(0, 0);
 });
 
 canvas.addEventListener('mousemove', (e) => {
     const rect = canvas.getBoundingClientRect();
     const x = (e.clientX - rect.left) / renderer.currentScale;
     const y = (e.clientY - rect.top) / renderer.currentScale;
-    
     if (isDraggingModal && state.modalPos) {
-        state.modalPos.x = x - dragOffset.x;
-        state.modalPos.y = y - dragOffset.y;
-        
-        // Clamping
-        state.modalPos.x = Math.max(0, Math.min(1020 - 800, state.modalPos.x));
-        state.modalPos.y = Math.max(0, Math.min(700 - 500, state.modalPos.y));
-        
-        // Update existing modal object directly if found
+        state.modalPos.x = Math.max(0, Math.min(1020 - 800, x - dragOffset.x));
+        state.modalPos.y = Math.max(0, Math.min(700 - 500, y - dragOffset.y));
         const modal = root.children.find(c => c instanceof Modal) as Modal | undefined;
-        if (modal) {
-            modal.contentPanel.x = state.modalPos.x;
-            modal.contentPanel.y = state.modalPos.y;
-            modal.contentPanel.markDirty();
-        }
+        if (modal) { modal.contentPanel.x = state.modalPos.x; modal.contentPanel.y = state.modalPos.y; modal.contentPanel.markDirty(); }
         return; 
     }
-
-    // Handle note drawing feedback - still needs rebuild for now as notes are dynamic
-    if (state.drawingNote) {
-        if (renderer.rootElement?.dispatchMouseMove(x, y)) {
-            rebuildUI();
-        }
-        return;
-    }
-
+    if (state.drawingNote) { renderer.rootElement?.dispatchMouseMove(x, y); return; }
     const element = renderer.rootElement?.findElementAt(x, y);
-    if (element && element.interactive) canvas.style.cursor = 'pointer';
-    else canvas.style.cursor = 'default';
+    canvas.style.cursor = (element && element.interactive) ? 'pointer' : 'default';
 });
 
 canvas.addEventListener('wheel', (e) => {
@@ -554,7 +503,7 @@ canvas.addEventListener('wheel', (e) => {
     const x = (e.clientX - rect.left) / renderer.currentScale;
     const y = (e.clientY - rect.top) / renderer.currentScale;
     e.preventDefault();
-    if (renderer.rootElement?.dispatchWheel(x, y, e.deltaY)) rebuildUI();
+    renderer.rootElement?.dispatchWheel(x, y, e.deltaY);
 }, { passive: false });
 
 function loop() { renderer.render(state); requestAnimationFrame(loop); }

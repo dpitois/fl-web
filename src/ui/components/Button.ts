@@ -1,18 +1,16 @@
 import { UIElement } from '../UIElement';
 import { Graphics } from '../Graphics';
-import type { Theme } from '@types';
+import type { Theme, UIAction } from '@types';
 
 export class Button extends UIElement {
   public label: string | (() => string);
-  public onClickAction?: () => void;
-  public action?: { type: string, data?: unknown };
+  public action?: UIAction;
   public isPressed: boolean | (() => boolean) = false;
   public fontSize: string = 'bold 11px Arial';
 
-  constructor(label: string | (() => string), width: number, height: number, onClick?: () => void, action?: { type: string, data?: unknown }) {
+  constructor(label: string | (() => string), width: number, height: number, action?: UIAction) {
     super({ width, height });
     this.label = label;
-    this.onClickAction = onClick;
     this.action = action;
     this.interactive = true;
   }
@@ -20,10 +18,6 @@ export class Button extends UIElement {
   protected override onClick(): boolean {
     if (this.action) {
       this.emit(this.action.type, this.action.data);
-      return true;
-    }
-    if (this.onClickAction) {
-      this.onClickAction();
       return true;
     }
     return false;

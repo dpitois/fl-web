@@ -10,19 +10,16 @@ export class PianoRoll extends UIElement {
   
   private track: Track;
   private state: SequencerState;
-  private onStepChange: () => void;
   private getCurrentStep: () => number;
 
   constructor(
     track: Track,
     state: SequencerState,
-    onStepChange: () => void,
     getCurrentStep: () => number
   ) {
     super();
     this.track = track;
     this.state = state;
-    this.onStepChange = onStepChange;
     this.getCurrentStep = getCurrentStep;
     this.width = this.keyboardWidth + this.numCols * this.colWidth;
     this.height = this.numRows * this.rowHeight + 20;
@@ -122,17 +119,7 @@ export class PianoRoll extends UIElement {
       const col = Math.floor((absX - gridX) / this.colWidth);
       const row = this.numRows - 1 - Math.floor((absY - gridY) / this.rowHeight);
       
-      const step = this.track.steps[col];
-      const existingNoteIndex = step.notes.findIndex(n => n.pitch === row);
-
-      if (existingNoteIndex !== -1) {
-        step.notes.splice(existingNoteIndex, 1);
-        if (step.notes.length === 0) step.active = false;
-        this.onStepChange();
-      } else {
-        // Start drawing - state is global now
-        this.state.drawingNote = { col, row, length: 1 };
-      }
+      this.emit('PIANO_MOUSE_DOWN', { col, row });
       return true;
     }
     return false;
@@ -148,8 +135,8 @@ export class PianoRoll extends UIElement {
     if (col >= this.state.drawingNote.col) {
       const newLength = Math.min(this.numCols - this.state.drawingNote.col, col - this.state.drawingNote.col + 1);
       if (this.state.drawingNote.length !== newLength) {
-        this.state.drawingNote.length = newLength;
-        return true; // Main loop will call rebuildUI
+        this.emit('PIANO_EXTEND_NOTE', { length: newLength });
+        return true;
       }
     }
     return false;
@@ -157,12 +144,7 @@ export class PianoRoll extends UIElement {
 
   protected onMouseUp(): boolean {
     if (this.state.drawingNote) {
-      const step = this.track.steps[this.state.drawingNote.col];
-      step.active = true;
-      step.notes.push({ pitch: this.state.drawingNote.row, length: this.state.drawingNote.length });
-      
-      this.state.drawingNote = undefined;
-      this.onStepChange();
+      this.emit('PIANO_MOUSE_UP');
       return true;
     }
     return false;

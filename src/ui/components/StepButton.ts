@@ -6,7 +6,6 @@ export class StepButton extends UIElement {
   public step: Step;
   public isPlaying: boolean | (() => boolean) = false;
   
-  // New action-based properties
   public trackIndex?: number;
   public stepIndex?: number;
 

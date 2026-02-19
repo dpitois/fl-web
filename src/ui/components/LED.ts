@@ -1,15 +1,15 @@
 import { UIElement } from '../UIElement';
-import type { Theme } from '@types';
+import type { Theme, UIAction } from '@types';
 
 export class LED extends UIElement {
   public isOn: boolean | (() => boolean);
   public onColor: string;
   public offColor: string;
-  public action?: { type: string, data?: unknown };
+  public action?: UIAction;
 
   constructor(
     isOn: boolean | (() => boolean) = false, 
-    action?: { type: string, data?: unknown },
+    action?: UIAction,
     size: number = 8, 
     onColor: string = '#FF0000', 
     offColor: string = '#440000'

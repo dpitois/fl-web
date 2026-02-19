@@ -19,6 +19,11 @@ export interface Note {
   length: number;
 }
 
+export interface UIAction {
+  type: string;
+  data?: any;
+}
+
 export interface Step {
   active: boolean;
   notes: Note[];
