@@ -5,13 +5,29 @@ export class LED extends UIElement {
   public isOn: boolean | (() => boolean);
   public onColor: string;
   public offColor: string;
+  public onClickHandler?: () => void;
 
-  constructor(isOn: boolean | (() => boolean) = false, size: number = 8, onColor: string = '#FF0000', offColor: string = '#440000') {
+  constructor(
+    isOn: boolean | (() => boolean) = false, 
+    onClick?: () => void,
+    size: number = 8, 
+    onColor: string = '#FF0000', 
+    offColor: string = '#440000'
+  ) {
     super({ width: size + 2, height: size + 2 });
     this.isOn = isOn;
     this.onColor = onColor;
     this.offColor = offColor;
+    this.onClickHandler = onClick;
     this.interactive = true;
+  }
+
+  protected override onClick(): boolean {
+    if (this.onClickHandler) {
+      this.onClickHandler();
+      return true;
+    }
+    return false;
   }
 
   public render(ctx: CanvasRenderingContext2D, theme: Theme): void {

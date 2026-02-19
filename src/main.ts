@@ -233,7 +233,10 @@ function rebuildUI() {
         ledContainer.width = GRID_CONFIG.buttonWidth;
         ledContainer.height = 10;
         ledContainer.alignItems = 'center';
-        ledContainer.addChild(new LED(() => state.currentStep === i));
+        ledContainer.addChild(new LED(() => state.currentStep === i, () => {
+            audio.jumpToStep(i);
+            rebuildUI();
+        }));
         ledRow.addChild(ledContainer);
     });
 

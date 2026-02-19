@@ -173,6 +173,13 @@ export class AudioEngine {
     this.timerID = window.setTimeout(() => this.scheduler(), AUDIO_SETTINGS.lookahead);
   }
 
+  public jumpToStep(stepIndex: number) {
+    this._schedulerStep = stepIndex;
+    this.state.currentStep = stepIndex;
+    // We don't reset nextNoteTime to avoid rhythmic jitter, 
+    // but the next note scheduled will be the correct one.
+  }
+
   public getContext() {
     return this.ctx;
   }
