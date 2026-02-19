@@ -1,5 +1,4 @@
 import type { Theme, SequencerState } from '@types';
-import { GRID_CONFIG } from '@constants';
 import { UIElement } from '@ui';
 
 export class CanvasRenderer {
@@ -25,7 +24,7 @@ export class CanvasRenderer {
   public resize() {
     // We use a fixed logical width for the internal layout, and scale it to fit
     const logicalWidth = 1020; 
-    const logicalHeight = (GRID_CONFIG.buttonHeight + GRID_CONFIG.gutter) * 8 + 240;
+    const logicalHeight = 700; // Increased base height to accommodate the Piano Roll overlay
     
     const scaleX = window.innerWidth / logicalWidth;
     const scaleY = window.innerHeight / logicalHeight;

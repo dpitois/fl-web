@@ -4,3 +4,4 @@ export * from './Slider';
 export * from './LED';
 export * from './Spacer';
 export * from './StepButton';
+export * from './PianoRoll';

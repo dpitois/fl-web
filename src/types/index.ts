@@ -12,7 +12,7 @@ export interface Theme {
   text: string;
 }
 
-export type InstrumentType = 'kick' | 'snare' | 'hihat' | 'bass' | 'clap' | 'bass808';
+export type InstrumentType = 'kick' | 'snare' | 'hihat' | 'bass' | 'clap' | 'bass808' | 'lead';
 
 export interface Step {
   active: boolean;
@@ -42,6 +42,8 @@ export interface SequencerState {
   currentPatternIndex: number;
   patterns: Pattern[];
   masterVolume: number; 
+  editingTrackIndex?: number; 
+  modalPos?: { x: number, y: number };
 }
 
 export interface ProjectData {

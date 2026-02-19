@@ -30,6 +30,9 @@ export class Button extends UIElement {
     ctx.fillStyle = theme.text;
     ctx.font = this.fontSize;
     ctx.textAlign = 'center';
-    ctx.fillText(this.label, pos.x + this.width / 2, pos.y + this.height / 2 + 5);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.label, pos.x + this.width / 2, pos.y + this.height / 2);
+    // Reset baseline for other drawings
+    ctx.textBaseline = 'alphabetic';
   }
 }

@@ -91,9 +91,60 @@ export abstract class UIElement {
   }
 
   /**
+   * Dispatches a mouse down event.
+   */
+  public dispatchMouseDown(absX: number, absY: number): boolean {
+    for (let i = this.children.length - 1; i >= 0; i--) {
+      if (this.children[i].dispatchMouseDown(absX, absY)) {
+        return true;
+      }
+    }
+    if (this.isHit(absX, absY)) {
+      return this.onMouseDown(absX, absY);
+    }
+    return false;
+  }
+
+  /**
+   * Dispatches a mouse move event.
+   */
+  public dispatchMouseMove(absX: number, absY: number): boolean {
+    for (let i = this.children.length - 1; i >= 0; i--) {
+      if (this.children[i].dispatchMouseMove(absX, absY)) {
+        return true;
+      }
+    }
+    return this.onMouseMove(absX, absY);
+  }
+
+  /**
+   * Dispatches a mouse up event.
+   */
+  public dispatchMouseUp(absX: number, absY: number): boolean {
+    for (let i = this.children.length - 1; i >= 0; i--) {
+      if (this.children[i].dispatchMouseUp(absX, absY)) {
+        return true;
+      }
+    }
+    return this.onMouseUp(absX, absY);
+  }
+
+  /**
    * Default handlers (to be overridden)
    */
   protected onClick(_absX: number, _absY: number): boolean {
+    return false;
+  }
+
+  protected onMouseDown(_absX: number, _absY: number): boolean {
+    return false;
+  }
+
+  protected onMouseMove(_absX: number, _absY: number): boolean {
+    return false;
+  }
+
+  protected onMouseUp(_absX: number, _absY: number): boolean {
     return false;
   }
 

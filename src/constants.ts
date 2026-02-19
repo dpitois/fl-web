@@ -48,9 +48,9 @@ export const GRID_CONFIG = {
   rows: 4,
   steps: 16,
   buttonWidth: 40,
-  buttonHeight: 34,
+  buttonHeight: 40,
   gutter: 4,
-  labelWidth: 245,  // Ajusté précisément
+  labelWidth: 260,  
   gridOffsetY: 140,
 };
 
