@@ -14,7 +14,6 @@ export class KickSynth implements Instrument {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
 
-    // Base frequency shifted by semitones
     const freq = 150 * Math.pow(2, pitch / 12);
     osc.frequency.setValueAtTime(freq, time);
     osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.5);
@@ -28,4 +27,6 @@ export class KickSynth implements Instrument {
     osc.start(time);
     osc.stop(time + 0.5);
   }
+
+  stop() {}
 }

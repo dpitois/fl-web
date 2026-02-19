@@ -68,6 +68,7 @@ export interface ProjectData {
 
 export interface Instrument {
   trigger(time: number, volume: number, pitch: number, duration?: number): void;
+  stop(): void;
 }
 
 // --- UI INFRASTRUCTURE ---

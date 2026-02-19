@@ -11,12 +11,18 @@
 - [x] Step 1: Implement Web Worker-based Clock/Scheduler <!-- id: 1 -->
 - [x] Step 2: Refactor UI Interaction to Event-Driven Action System <!-- id: 2 -->
 - [x] Step 3: Optimize UI Rebuilds with Dirty Flags/Partial Updates <!-- id: 3 -->
-- [ ] Step 4: Implement Voice Pooling for Synthesizers <!-- id: 4 -->
+- [x] Step 4: Implement Voice Pooling for Synthesizers <!-- id: 4 -->
 - [ ] Step 5: Migrate heavy Synthesis to Audio Worklets (Optional/Pro) <!-- id: 5 -->
 - [ ] Step 6: OffscreenCanvas for Background Rendering <!-- id: 6 -->
 - [ ] Verification <!-- id: 7 -->
 
 ## 3. 📝 Step-by-Step Implementation Details
+
+### 🚀 Execution Rules
+1. **Interactive Flow**: Execute ONLY ONE step at a time.
+2. **Atomic Updates**: Before and after each step, update the checklist and status.
+3. **Status Vocabulary**: Use `[x]` (Done), `[>]` (In Progress), `[-]` (Skipped/N.A.), `[!]` (Failed/Blocked).
+4. **User Confirmation**: Wait for explicit user confirmation before proceeding to the next step.
 
 ### Step 1: Web Worker-based Clock/Scheduler [x]
 *   **Goal:** Ensure rhythmic precision even when the main thread is busy.
@@ -41,7 +47,7 @@
     *   Optimize the `AppDispatcher` to only trigger a full rebuild when necessary.
 *   **Verification:** Confirm that UI remains responsive while the object count in memory stays stable.
 
-### Step 4: Implement Voice Pooling [ ]
+### Step 4: Implement Voice Pooling [>]
 *   **Goal:** Reduce Garbage Collector pauses by reusing AudioNodes.
 *   **Action:** 
     *   Refactor `LeadSynth` and `Bass808Synth` to maintain a pool of active/inactive voices.

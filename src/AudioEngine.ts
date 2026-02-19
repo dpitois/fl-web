@@ -104,6 +104,8 @@ export class AudioEngine {
     this.state.isPlaying = false;
     this.worker.postMessage('stop');
     this.noteQueue = [];
+    // Silence all instruments
+    this.trackChains.forEach(chain => chain.instrument.stop());
   }
 
   private requestUpdate() {
