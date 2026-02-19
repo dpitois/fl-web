@@ -4,7 +4,7 @@ import { WIN95_THEME, THEMES, GRID_CONFIG, INITIAL_BPM } from '@constants';
 import { PRESETS } from './presets';
 import type { SequencerState, ProjectData, Step, Track, InstrumentType, Pattern } from '@types';
 
-import { Panel, StackPanel, Button, Knob, Slider, StepButton, LED, Spacer, Modal, PianoRoll } from '@ui';
+import { Panel, StackPanel, Button, Knob, Slider, StepButton, LED, Spacer, Modal, PianoRoll, Graphics } from '@ui';
 
 // --- HELPERS ---
 const s = (active: boolean, pitch: number = 0, length: number = 1): Step => ({ 
@@ -27,6 +27,9 @@ const state: SequencerState & { genreName?: string } = {
   genreName: 'INIT', masterVolume: 0.7,
   editingTrackIndex: undefined,
   modalPos: { x: 100, y: 100 },
+  playlist: [],
+  playlistPointer: 0,
+  isPlaylistMode: false,
 };
 
 // --- AUDIO & RENDERER ---
@@ -38,11 +41,17 @@ audio.onStepChange = () => {
     // Plus besoin de rebuildUI() ici, les composants se mettent à jour d'eux-mêmes au rendu
 };
 
+audio.onPatternChange = () => {
+    rebuildUI();
+};
+
 // --- PERSISTENCE ---
 const getProjectData = (): ProjectData => ({
   version: '1.1', bpm: state.bpm, genreName: state.genreName || 'CUSTOM', currentPatternIndex: state.currentPatternIndex,
   patterns: state.patterns.map(p => ({ ...p, tracks: p.tracks.map(t => ({ ...t, steps: t.steps.map(st => ({...st})) })) })),
-  masterVolume: state.masterVolume
+  masterVolume: state.masterVolume,
+  playlist: state.playlist,
+  isPlaylistMode: state.isPlaylistMode
 });
 const saveLocal = () => {
     localStorage.setItem('fl_90s_v1.1_save', JSON.stringify(getProjectData()));
@@ -50,6 +59,8 @@ const saveLocal = () => {
 };
 const loadProjectData = (data: ProjectData) => {
   state.bpm = data.bpm; state.genreName = data.genreName; state.currentPatternIndex = data.currentPatternIndex ?? 0; state.masterVolume = data.masterVolume ?? 0.7;
+  state.playlist = data.playlist || [];
+  state.isPlaylistMode = data.isPlaylistMode || false;
   if (data.patterns) state.patterns = data.patterns.map(p => ({ ...p, tracks: p.tracks.map(t => ({ ...t, steps: t.steps.map(st => {
       if (typeof st === 'boolean') return { active: st, notes: st ? [{ pitch: 0, length: 1 }] : [] };
       if (!st.notes) return { active: st.active, notes: st.active ? [{ pitch: (st as any).pitch || 0, length: 1 }] : [] };
@@ -108,9 +119,21 @@ function rebuildUI() {
 
     toolbar.addChild(new Slider('MASTER', 100, 25, state.masterVolume, (val) => { state.masterVolume = val; saveLocal(); }));
 
-    const rightControlsW = 350;
-    const currentLogicalW = (canvas.width / renderer.currentScale);
-    const spacerW = Math.max(10, currentLogicalW - 350 - rightControlsW - 50);
+    const modeBtn = new Button(state.isPlaylistMode ? 'MODE: SONG' : 'MODE: PAT', 90, 45, () => {
+        state.isPlaylistMode = !state.isPlaylistMode;
+        state.playlistPointer = 0;
+        if (state.isPlaylistMode && state.playlist.length > 0) {
+            state.currentPatternIndex = state.playlist[0];
+        }
+        rebuildUI();
+    });
+    toolbar.addChild(new Spacer(10, 1));
+    toolbar.addChild(modeBtn);
+
+    const rightControlsW = 380; // Slightly increased to be safe
+    const leftControlsW = 440;  // Sum of Play, Tempo, Master, Mode + spacers
+    const currentLogicalW = 1020; // Target logical resolution
+    const spacerW = Math.max(10, currentLogicalW - leftControlsW - rightControlsW - 40);
     toolbar.addChild(new Spacer(spacerW, 1));
 
     const rightStack = new StackPanel('horizontal', 10);
@@ -205,6 +228,42 @@ function rebuildUI() {
             });
             saveLocal();
         }
+    }));
+
+    pageRow.addChild(new Spacer(10, 1));
+    const playLabel = new Button('SONG PLAYLIST:', 100, 25); playLabel.fontSize = 'bold 8px Arial';
+    pageRow.addChild(playLabel);
+
+    const playlistItems = new StackPanel('horizontal', 5);
+    pageRow.addChild(playlistItems);
+
+    state.playlist.forEach((pIdx, i) => {
+        const pBtn = new Button(`${pIdx + 1}`, 20, 25, () => {
+            state.playlist.splice(i, 1);
+            rebuildUI();
+        });
+        if (state.isPlaylistMode && state.playlistPointer === i) {
+            pBtn.render = (ctx, theme) => {
+                Graphics.drawBevelRect(ctx, theme, pBtn.absolutePosition.x, pBtn.absolutePosition.y, 20, 25, true);
+                ctx.fillStyle = '#00FF00';
+                ctx.font = 'bold 10px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`${pIdx + 1}`, pBtn.absolutePosition.x + 10, pBtn.absolutePosition.y + 12.5);
+                ctx.textBaseline = 'alphabetic';
+            };
+        }
+        playlistItems.addChild(pBtn);
+    });
+
+    pageRow.addChild(new Button('ADD', 35, 25, () => {
+        state.playlist.push(state.currentPatternIndex);
+        rebuildUI();
+    }));
+    pageRow.addChild(new Button('CLR', 35, 25, () => {
+        state.playlist = [];
+        state.playlistPointer = 0;
+        rebuildUI();
     }));
 
     // 3. GRID AREA

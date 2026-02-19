@@ -133,10 +133,21 @@ export class AudioEngine {
 
   private _internalNextStep() {
     // Cette étape est utilisée uniquement par le scheduler pour savoir quoi planifier ensuite
-    this._schedulerStep = ((this._schedulerStep ?? this.state.currentStep) + 1) % 16;
+    const nextStep = (this._schedulerStep + 1) % 16;
+    
+    // Song Mode Transition
+    if (nextStep === 0 && this.state.isPlaylistMode && this.state.playlist.length > 0) {
+        this.state.playlistPointer = (this.state.playlistPointer + 1) % this.state.playlist.length;
+        this.state.currentPatternIndex = this.state.playlist[this.state.playlistPointer];
+        // Trigger UI rebuild on next visual update or immediately if we want
+        if (this.onPatternChange) this.onPatternChange();
+    }
+
+    this._schedulerStep = nextStep;
   }
 
   private _schedulerStep: number = 0;
+  public onPatternChange?: () => void;
 
   private scheduleNote(step: number, time: number) {
     this.masterGain.gain.setTargetAtTime(this.state.masterVolume, time, 0.02);

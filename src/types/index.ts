@@ -50,6 +50,9 @@ export interface SequencerState {
   editingTrackIndex?: number; 
   modalPos?: { x: number, y: number };
   drawingNote?: { col: number, row: number, length: number };
+  playlist: number[];
+  playlistPointer: number;
+  isPlaylistMode: boolean;
 }
 
 export interface ProjectData {
@@ -59,6 +62,8 @@ export interface ProjectData {
   currentPatternIndex: number;
   patterns: Pattern[];
   masterVolume: number;
+  playlist?: number[];
+  isPlaylistMode?: boolean;
 }
 
 export interface Instrument {
