@@ -60,6 +60,8 @@ export abstract class UIElement {
    * Arrange logic (to be overridden by containers)
    */
   public arrange(): void {
+    if (!this._isDirty) return;
+    
     this.children.forEach(child => child.arrange());
     this._isDirty = false;
   }

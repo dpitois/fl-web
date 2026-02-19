@@ -13,8 +13,9 @@
 - [x] Step 3: Optimize UI Rebuilds with Dirty Flags/Partial Updates <!-- id: 3 -->
 - [x] Step 4: Implement Voice Pooling for Synthesizers <!-- id: 4 -->
 - [ ] Step 5: Migrate heavy Synthesis to Audio Worklets (Optional/Pro) <!-- id: 5 -->
-- [ ] Step 6: OffscreenCanvas for Background Rendering <!-- id: 6 -->
-- [ ] Verification <!-- id: 7 -->
+- [x] Step 6: OffscreenCanvas for Background Rendering (CANCELLED) <!-- id: 6 -->
+- [x] Step 7: Reactive Component Values (Avoid rebuildUI for values) <!-- id: 7 -->
+- [ ] Verification <!-- id: 8 -->
 
 ## 3. 📝 Step-by-Step Implementation Details
 
@@ -47,7 +48,7 @@
     *   Optimize the `AppDispatcher` to only trigger a full rebuild when necessary.
 *   **Verification:** Confirm that UI remains responsive while the object count in memory stays stable.
 
-### Step 4: Implement Voice Pooling [>]
+### Step 4: Implement Voice Pooling [x]
 *   **Goal:** Reduce Garbage Collector pauses by reusing AudioNodes.
 *   **Action:** 
     *   Refactor `LeadSynth` and `Bass808Synth` to maintain a pool of active/inactive voices.
@@ -60,11 +61,16 @@
     *   Move the sawtooth/filter logic of the LeadSynth into an `AudioWorkletProcessor`.
 *   **Verification:** Zero-glitch performance even under extreme UI stress.
 
-### Step 6: OffscreenCanvas [ ]
-*   **Goal:** Move rendering away from the UI thread.
+### Step 6: OffscreenCanvas [x]
+*   **Goal:** (CANCELLED) Transfer rendering to a worker. Too complex for current architecture.
+
+### Step 7: Reactive Component Values [x]
+*   **Goal:** Allow components to update their labels or states without re-instantiating the whole UI tree.
 *   **Action:** 
-    *   Pass the canvas control to a worker for background rendering if supported.
-*   **Verification:** Smoother interaction frame rates.
+    *   Change `label` in `Button` to accept a function `() => string`.
+    *   Update `main.ts` to pass reactive getters.
+    *   Remove `rebuildUI()` calls for simple value changes.
+*   **Verification:** Clicking PLAY/STOP should update the button text without calling `rebuildUI`.
 
 ## 4. 🧪 Testing Strategy
 *   **Stress Test**: Run a high-BPM complex pattern while rapidly dragging a modal window.

@@ -22,9 +22,8 @@ export class CanvasRenderer {
   }
 
   public resize() {
-    // We use a fixed logical width for the internal layout, and scale it to fit
     const logicalWidth = 1020; 
-    const logicalHeight = 700; // Increased base height to accommodate the Piano Roll overlay
+    const logicalHeight = 700;
     
     const scaleX = window.innerWidth / logicalWidth;
     const scaleY = window.innerHeight / logicalHeight;
@@ -37,7 +36,6 @@ export class CanvasRenderer {
     this.canvas.width = logicalWidth * this.currentScale;
     this.canvas.height = logicalHeight * this.currentScale;
 
-    // Trigger re-layout
     if (this.rootElement) {
         this.rootElement.width = logicalWidth;
         this.rootElement.height = logicalHeight;
@@ -58,12 +56,11 @@ export class CanvasRenderer {
     this.ctx.save();
     this.ctx.scale(this.currentScale, this.currentScale);
 
-    // Initial arrange call if sizes changed
+    // Optimized: only arrange if something marked as dirty
     this.rootElement.arrange();
     
     this.rootElement.render(this.ctx, this.theme);
 
-    // The footer info remains here as it's a global overlay
     const logicalHeight = this.canvas.height / this.currentScale;
     this.ctx.fillStyle = this.theme.text;
     this.ctx.font = '10px "Courier New", monospace';

@@ -102,7 +102,6 @@ root.onChildAction = (action: string, data: any) => {
             state.isPlaylistMode = !state.isPlaylistMode;
             state.playlistPointer = 0;
             if (state.isPlaylistMode && state.playlist.length > 0) state.currentPatternIndex = state.playlist[0];
-            needsRebuild = true;
             break;
         case 'ADD_TO_PLAYLIST':
             state.playlist.push(state.currentPatternIndex);
@@ -186,8 +185,8 @@ function rebuildUI() {
     toolbar.alignItems = 'center';
     mainStack.addChild(toolbar);
 
-    const playBtn = new Button(state.isPlaying ? 'STOP' : 'PLAY', 80, 45, undefined, { type: 'START_STOP' });
-    playBtn.isPressed = state.isPlaying;
+    const playBtn = new Button(() => state.isPlaying ? 'STOP' : 'PLAY', 80, 45, undefined, { type: 'START_STOP' });
+    playBtn.isPressed = () => state.isPlaying;
     toolbar.addChild(playBtn);
 
     const tempoBox = new StackPanel('horizontal', 5);
@@ -210,7 +209,7 @@ function rebuildUI() {
 
     toolbar.addChild(new Slider('MASTER', 100, 25, state.masterVolume, (val) => root.onChildAction('SET_VOLUME', val)));
 
-    const modeBtn = new Button(state.isPlaylistMode ? 'MODE: SONG' : 'MODE: PAT', 90, 45, undefined, { type: 'TOGGLE_PLAYLIST_MODE' });
+    const modeBtn = new Button(() => state.isPlaylistMode ? 'MODE: SONG' : 'MODE: PAT', 90, 45, undefined, { type: 'TOGGLE_PLAYLIST_MODE' });
     toolbar.addChild(new Spacer(10, 1));
     toolbar.addChild(modeBtn);
 
