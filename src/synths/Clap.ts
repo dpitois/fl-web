@@ -30,7 +30,7 @@ export class ClapSynth implements Instrument {
     return buffer;
   }
 
-  trigger(time: number, volume: number = 1, pitch: number = 0) {
+  trigger(time: number, volume: number = 1, pitch: number = 0, _duration?: number) {
     const burstCount = 3;
     const burstGap = 0.015;
 

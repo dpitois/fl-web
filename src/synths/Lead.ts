@@ -10,30 +10,30 @@ export class LeadSynth implements Instrument {
     this.outBus.connect(destination);
   }
 
-  trigger(time: number, volume: number = 1, pitch: number = 0) {
+  trigger(time: number, volume: number = 1, pitch: number = 0, duration: number = 0.1) {
     const osc = this.ctx.createOscillator();
     const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
 
     osc.type = 'sawtooth';
-    // Base frequency for Lead (C3 is approx 130.81 Hz)
     const baseFreq = 130.81 * Math.pow(2, pitch / 12);
     osc.frequency.setValueAtTime(baseFreq, time);
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(2000, time);
-    filter.frequency.exponentialRampToValueAtTime(500, time + 0.2);
+    filter.frequency.setValueAtTime(4000, time);
+    filter.frequency.exponentialRampToValueAtTime(1000, time + duration);
     filter.Q.setValueAtTime(5, time);
 
     gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(volume * 0.3, time + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.3);
+    gain.gain.linearRampToValueAtTime(volume * 0.2, time + 0.01);
+    gain.gain.setValueAtTime(volume * 0.2, time + duration - 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.01, time + duration + 0.1);
 
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(this.outBus);
 
     osc.start(time);
-    osc.stop(time + 0.3);
+    osc.stop(time + duration + 0.2);
   }
 }

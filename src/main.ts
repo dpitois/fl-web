@@ -7,7 +7,10 @@ import type { SequencerState, ProjectData, Step, Track, InstrumentType, Pattern 
 import { Panel, StackPanel, Button, Knob, Slider, StepButton, LED, Spacer, Modal, PianoRoll } from '@ui';
 
 // --- HELPERS ---
-const s = (active: boolean, pitch: number = 0): Step => ({ active, pitch });
+const s = (active: boolean, pitch: number = 0, length: number = 1): Step => ({ 
+    active, 
+    notes: active ? [{ pitch, length }] : [] 
+});
 const createTrack = (id: string, name: string, type: InstrumentType): Track => ({
   id, name, type, steps: Array(16).fill(0).map(() => s(false)), volume: 0.7, muted: false, cutoff: 1, distortionAmount: 0
 });
@@ -47,7 +50,11 @@ const saveLocal = () => {
 };
 const loadProjectData = (data: ProjectData) => {
   state.bpm = data.bpm; state.genreName = data.genreName; state.currentPatternIndex = data.currentPatternIndex ?? 0; state.masterVolume = data.masterVolume ?? 0.7;
-  if (data.patterns) state.patterns = data.patterns.map(p => ({ ...p, tracks: p.tracks.map(t => ({ ...t, steps: t.steps.map(st => (typeof st === 'boolean' ? { active: st, pitch: 0 } : { ...st })) })) }));
+  if (data.patterns) state.patterns = data.patterns.map(p => ({ ...p, tracks: p.tracks.map(t => ({ ...t, steps: t.steps.map(st => {
+      if (typeof st === 'boolean') return { active: st, notes: st ? [{ pitch: 0, length: 1 }] : [] };
+      if (!st.notes) return { active: st.active, notes: st.active ? [{ pitch: (st as any).pitch || 0, length: 1 }] : [] };
+      return st;
+  }) })) }));
   state.modalPos = { x: 100, y: 100 };
   audio.rebuildAudioGraph();
   rebuildUI();
@@ -294,7 +301,8 @@ function rebuildUI() {
         trackRow.addChild(stepsRow);
         track.steps.forEach((step, colIndex) => {
             const stepBtn = new StepButton(step, () => { step.active = !step.active; saveLocal(); }, (delta) => {
-                step.pitch = Math.max(-24, Math.min(24, step.pitch + delta));
+                if (step.notes.length === 0) step.notes.push({ pitch: 0, length: 1 });
+                step.notes[0].pitch = Math.max(-24, Math.min(24, step.notes[0].pitch + delta));
                 saveLocal();
             });
             stepBtn.isPlaying = () => state.isPlaying && state.currentStep === colIndex;
@@ -323,7 +331,7 @@ function rebuildUI() {
         const modal = new Modal(800, 500, mPos.x, mPos.y);
         modal.title = `PIANO ROLL - ${track.name} [${track.type.toUpperCase()}]`;
         
-        const pianoRoll = new PianoRoll(track, () => saveLocal(), () => state.currentStep);
+        const pianoRoll = new PianoRoll(track, state, () => saveLocal(), () => state.currentStep);
         pianoRoll.y = 30; 
         pianoRoll.x = 10;
         modal.contentPanel.addChild(pianoRoll);
@@ -382,6 +390,10 @@ canvas.addEventListener('mousedown', (e) => {
 
 canvas.addEventListener('mouseup', () => {
     isDraggingModal = false;
+    // Finalize drawing note if any
+    if (renderer.rootElement?.dispatchMouseUp(0, 0)) { // Coordinates don't matter for finalize
+        rebuildUI();
+    }
 });
 
 canvas.addEventListener('mousemove', (e) => {
@@ -397,8 +409,16 @@ canvas.addEventListener('mousemove', (e) => {
         state.modalPos.x = Math.max(0, Math.min(1020 - 800, state.modalPos.x));
         state.modalPos.y = Math.max(0, Math.min(700 - 500, state.modalPos.y));
         
-        rebuildUI(); // Force UI update during drag
+        rebuildUI(); 
         return; 
+    }
+
+    // Handle note drawing feedback
+    if (state.drawingNote) {
+        if (renderer.rootElement?.dispatchMouseMove(x, y)) {
+            rebuildUI();
+        }
+        return;
     }
 
     const element = renderer.rootElement?.findElementAt(x, y);

@@ -29,7 +29,7 @@ export class HiHatSynth implements Instrument {
     return buffer;
   }
 
-  trigger(time: number, volume: number = 1, pitch: number = 0) {
+  trigger(time: number, volume: number = 1, pitch: number = 0, _duration?: number) {
     const noise = this.ctx.createBufferSource();
     noise.buffer = this.noiseBuffer;
 

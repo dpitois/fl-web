@@ -14,9 +14,14 @@ export interface Theme {
 
 export type InstrumentType = 'kick' | 'snare' | 'hihat' | 'bass' | 'clap' | 'bass808' | 'lead';
 
+export interface Note {
+  pitch: number;
+  length: number;
+}
+
 export interface Step {
   active: boolean;
-  pitch: number;
+  notes: Note[];
 }
 
 export interface Track {
@@ -44,6 +49,7 @@ export interface SequencerState {
   masterVolume: number; 
   editingTrackIndex?: number; 
   modalPos?: { x: number, y: number };
+  drawingNote?: { col: number, row: number, length: number };
 }
 
 export interface ProjectData {
@@ -56,7 +62,7 @@ export interface ProjectData {
 }
 
 export interface Instrument {
-  trigger(time: number, volume: number, pitch: number): void;
+  trigger(time: number, volume: number, pitch: number, duration?: number): void;
 }
 
 // --- UI INFRASTRUCTURE ---

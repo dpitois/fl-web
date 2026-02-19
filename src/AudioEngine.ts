@@ -156,7 +156,11 @@ export class AudioEngine {
 
         chain.distortion.curve = this.makeDistortionCurve(track.distortionAmount ?? 0);
 
-        chain.instrument.trigger(time, track.volume, stepData.pitch);
+        stepData.notes.forEach(note => {
+          const secondsPerStep = (60.0 / this.state.bpm) / 4;
+          const duration = secondsPerStep * note.length;
+          chain.instrument.trigger(time, track.volume, note.pitch, duration);
+        });
       }
     });
   }

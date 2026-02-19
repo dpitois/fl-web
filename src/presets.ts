@@ -9,7 +9,10 @@ export interface GenrePreset {
   distortions?: number[]; // [trackIndex]
 }
 
-const s = (active: boolean, pitch: number = 0): Step => ({ active, pitch });
+const s = (active: boolean, pitch: number = 0, length: number = 1): Step => ({ 
+    active, 
+    notes: active ? [{ pitch, length }] : [] 
+});
 
 export const PRESETS: GenrePreset[] = [
   {

@@ -52,11 +52,12 @@ export class StepButton extends UIElement {
     ctx.moveTo(pos.x, pos.y + h); ctx.lineTo(pos.x + w, pos.y + h); ctx.lineTo(pos.x + w, pos.y);
     ctx.stroke();
     
-    if (active && this.step.pitch !== 0) {
+    const pitch = this.step.notes[0]?.pitch || 0;
+    if (active && pitch !== 0) {
         ctx.fillStyle = 'rgba(0,0,0,0.5)';
         ctx.font = 'bold 9px Arial';
         ctx.textAlign = 'center';
-        ctx.fillText((this.step.pitch > 0 ? '+' : '') + this.step.pitch, pos.x + w/2, pos.y + h/2 + 4);
+        ctx.fillText((pitch > 0 ? '+' : '') + pitch, pos.x + w/2, pos.y + h/2 + 4);
     }
 
     if (playing) {

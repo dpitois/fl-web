@@ -10,7 +10,7 @@ export class KickSynth implements Instrument {
     this.outBus.connect(destination);
   }
 
-  trigger(time: number, volume: number = 1, pitch: number = 0) {
+  trigger(time: number, volume: number = 1, pitch: number = 0, _duration?: number) {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
 

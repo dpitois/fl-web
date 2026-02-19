@@ -31,6 +31,15 @@ npm run build
 npm run preview
 ```
 
+## ⚠️ UI Architecture & State Persistence
+The project uses a `rebuildUI()` function that clears and re-instantiates the entire UI tree on interaction. 
+**CRITICAL:** Any interactive state (dragging, drawing, pending changes) **MUST** be stored in the global `SequencerState` or a persistent local variable in `main.ts`. 
+Internal private properties in UI components (like `isDragging` or `isDrawing`) will be **LOST** as soon as `rebuildUI()` is called.
+
+- **Dragging:** Store coordinates in `state.modalPos`.
+- **Drawing:** Store pending notes in `state.drawingNote`.
+- **Feedback:** Call `rebuildUI()` during `mousemove` if visual feedback is needed for an ongoing interaction.
+
 ## 📐 Development Conventions
 - **Path Aliases:** Use `@/`, `@types`, `@synths`, `@ui`, and `@constants`.
 - **Barrel Rolls:** Folders like `ui/` and `synths/` use `index.ts` files. Prefer importing from the folder alias (e.g., `import { Button } from '@ui'`) rather than deep paths.
