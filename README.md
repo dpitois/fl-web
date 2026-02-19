@@ -2,14 +2,53 @@
 
 A retro-styled, 90s-inspired step sequencer and drum machine built with TypeScript, the HTML5 Canvas API, and the Web Audio API. Experience the nostalgic workflow of early DAWs with a modern, high-performance engine.
 
+## 🏗️ Multi-Threaded Architecture
+
+The application ensures audio stability and UI responsiveness by distributing tasks across three distinct threads:
+
+```mermaid
+graph TD
+    subgraph "Main Thread (UI)"
+        State[Sequencer State]
+        UI[UI Component Tree]
+        Disp[App Dispatcher]
+        State --> UI
+        UI -- "Emits UIAction" --> Disp
+        Disp -- "Updates" --> State
+    end
+
+    subgraph "Web Worker (Timing)"
+        Timer[High-Precision Timer]
+    end
+
+    subgraph "Audio Thread (Worklets)"
+        LeadProc[Lead Processor]
+        BassProc[Bass808 Processor]
+    end
+
+    Timer -- "postMessage('tick')" --> Disp
+    Disp -- "audio.scheduler()" --> AudioEngine
+    AudioEngine -- "node.port.postMessage" --> LeadProc
+    AudioEngine -- "node.port.postMessage" --> BassProc
+```
+
+### Thread Details
+- **Main Thread**: Handles UI layout, user interactions via a central Action Dispatcher, and Canvas rendering.
+- **Web Worker (Timer)**: A dedicated background thread for the metronome, ensuring rhythmic precision regardless of UI load.
+- **Audio Worklets**: Real-time thread synthesis for melodic instruments (Lead, 808 Bass), calculating raw PCM samples for glitch-free performance.
+
 ## ✨ Features
 
 - **Retro Aesthetic:** Pixelated UI rendering with a subtle, animated demoscene-style background.
 - **Precision Timing:** Rock-solid audio scheduling with visual synchronization (no UI lag).
-- **Custom Synthesis:** Built-in synthesis for Kick, Snare, HiHat, and Bass.
-- **Dynamic UI Framework:** Custom-built retained-mode UI engine for smooth interactions.
+- **Custom Synthesis:** Built-in synthesis for 7 instruments including 808 Bass and Lead Synth.
+- **Polyphonic Piano Roll:** Melodic editor with variable note durations and drag-to-draw interaction.
+- **Song Mode (Playlist):** Chain patterns into a sequence for full track arrangements.
+- **Action-Driven Architecture:** Clean decoupling between view and logic, ready for Undo/Redo.
+- **Dynamic UI Framework:** Custom-built retained-mode UI engine with position caching and reactive components.
 - **Project Management:** Save your work to local storage, or export/import patterns as JSON files.
 - **Real-time Control:** Adjust volume, cutoff, and distortion for each track on the fly.
+- **Retro Skins:** Cycle through WIN95, MONOKAI, and NORDIC themes.
 
 ## 🕹️ User Guide
 

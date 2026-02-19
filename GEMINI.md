@@ -11,11 +11,24 @@ FL-90s-CANVAS is a retro-styled digital audio workstation (DAW) and sequencer im
 
 ## 🏗️ Architecture
 The project is structured into several key modules:
-- **AudioEngine:** Orchestrates instruments, effects (Filters, Distortion), and precise timing using a look-ahead scheduler. It utilizes an event queue to synchronize visual step updates with the Web Audio context time, ensuring zero-latency feedback.
+- **AudioEngine:** Orchestrates instruments and effects. It uses a **Web Worker (TimerWorker)** for rhythmic precision and **Audio Worklets** for high-performance melodic synthesis (Lead, Bass808). It utilizes an event queue to synchronize visual step updates with the Web Audio context time, ensuring zero-latency feedback.
 - **CanvasRenderer:** A lightweight wrapper that scales and delegates the rendering process to the UI component tree.
-- **UI Engine (`src/ui/`):** A custom component-based framework providing layout containers (`StackPanel`, `Panel`) and interactive elements (`Button`, `Knob`, `Slider`, `StepButton`). Components support dynamic callbacks for real-time state updates without full reconstruction.
+- **UI Engine (`src/ui/`):** A custom component-based framework providing layout containers (`StackPanel`, `Panel`) and interactive elements (`Button`, `Knob`, `Slider`, `StepButton`). It uses position caching and selective tree reconstruction for maximum performance.
+- **Dispatcher:** A central event bus handling all application logic via `UIActions`, ensuring total decoupling between view and business logic.
 - **Background Engine:** A CSS-based demoscene-style animated gradient system using `@property` for high-performance rotation and color pulsing.
 - **State Management:** Centralized `SequencerState` synchronized with the UI and Audio engines.
+
+## 🛠️ Developer Mandates (Strict)
+### 1. App Dispatcher (`src/main.ts`)
+- ALL application logic (state updates, audio commands, I/O) must reside in the `root.onChildAction` switch statement.
+- Components must be "dumb": they only `emit` actions and read state via reactive getters.
+- `rebuildUI()` should only be called for structural changes (modals, track count, pattern switch).
+
+### 2. Multi-Threading & Performance
+- **Timing**: Use the `TimerWorker` via `AudioEngine` for rhythmic scheduling. Never use `setTimeout` or `requestAnimationFrame` for timing.
+- **Synthesis**: Heavy melodic synthesis (Lead, Bass808) must stay in **Audio Worklets** (`src/audio/processors/`).
+- **UI Caching**: `UIElement` caches absolute positions. If a parent moves, call `markDirty()` to invalidate the cache recursively.
+- **Reactive Getters**: Use `() => value` for component properties (labels, active state) to allow visual updates without re-instantiating the UI tree.
 
 ## 🛠️ Building and Running
 ### Development
